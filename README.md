@@ -6,7 +6,9 @@ hits.
 
 ## Play
 
-Open `index.html` in a browser. The whole game is that one file: there is
+**Play it at [lighthousekeeper.n8builds.dev](https://lighthousekeeper.n8builds.dev).**
+
+Or open `index.html` in a browser. The whole game is that one file: there is
 nothing to install or build, and it works offline.
 
 - **Mouse or touch:** tap a mirror to flip it.
