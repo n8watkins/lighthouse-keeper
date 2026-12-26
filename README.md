@@ -21,10 +21,10 @@ Progress is saved in the browser.
 
 ## What's in it
 
-- **150 levels in fifteen chapters.** Each chapter after the first adds
-  something new, from mirrors set in stone to lighthouses you can turn, moon
-  pools, sleeping serpents and rocks that come and go with the tide. The last
-  one uses everything.
+- **150 levels in fifteen chapters.** The first chapter teaches the basics.
+  The next thirteen each add something new, from mirrors set in stone to
+  lighthouses you can turn, moon pools, sleeping serpents and rocks that come
+  and go with the tide. The last one uses everything.
 - **A different world for every level.** 25 places, 24 skies, 20 kinds of
   weather, 13 drawing styles and 24 pieces of music, mixed so that no two levels
   are the same. The storm at the end of the clock fits the weather, whether that
@@ -47,7 +47,7 @@ Nine of the 150:
 <img src="docs/comic.jpg" width="32%" alt="A sea of lava between volcanoes, drawn as a comic book">
 <img src="docs/watercolour.jpg" width="32%" alt="Cherry blossom islands at dawn, painted in watercolour">
 <img src="docs/pixels.jpg" width="32%" alt="Small planets and a rocket in a purple nebula, in chunky pixels">
-<img src="docs/glass.jpg" width="32%" alt="Giant crystals on a green sea made of stained glass">
+<img src="docs/glass.jpg" width="32%" alt="Giant crystals on a violet sea made of stained glass">
 <img src="docs/chalk.jpg" width="32%" alt="The harbour during an eclipse, drawn in chalk on a blackboard">
 <img src="docs/ink.jpg" width="32%" alt="Desert islands before a sandstorm, drawn in ink">
 <img src="docs/aurora.jpg" width="32%" alt="Icebergs in snowfall under green northern lights">
