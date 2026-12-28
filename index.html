@@ -92,7 +92,6 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:
 @keyframes lit{to{background:var(--light);box-shadow:0 0 14px 3px rgba(255,205,100,.6)}} /* while the rest of the page is still on its way, the first lamps come on by themselves */
 #lamps i:nth-child(1){animation:lit .4s .9s both}#lamps i:nth-child(2){animation:lit .4s 2.4s both}#lamps i:nth-child(3){animation:lit .4s 5s both}#lamps i:nth-child(4){animation:lit .4s 9s both}
 #loading{min-height:1.4em}
-#begin{animation:rise .5s ease-out both}
 
 /* Title and ending */
 .cover{display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(90deg,rgba(var(--wash),.52),rgba(var(--wash),.12) 48%,transparent 62%)}
@@ -313,7 +312,6 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
 <div class="words">
 <div id="lamps" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <p id="loading">Lighting the lamp</p>
-<button id="begin" class="go" type="button" hidden>Begin</button>
 </div>
 </div>
 <canvas id="sea" aria-hidden="true"></canvas>
@@ -6404,9 +6402,7 @@ async function load(kept) {
   for (let k; !still.matches && (k = (performance.now() - began) / 1500) < 1;) { light(k); await new Promise(r => setTimeout(r, 40)); } // long enough to see the lamps come on
   light(1); sound.ready = true; requestAnimationFrame(ms => { last = ms; frame(ms); });
   const back = LEVELS.find(l => l.id === kept?.id), go = () => { const sweep = $('load').querySelector('.turn b')?.getAnimations?.()[0]?.currentTime; if (sweep) island.spin = sweep / 14960 * TAU - .36; /* the real beam takes over where the drawn one is */ $('load').classList.add('gone'); setTimeout(() => { $('load').remove(); }, 1500); if (back && kept.leans?.length === CELLS) begin(back, 'story', kept); else toTitle(); };
-  if (kept?.id) return go(); // the page was updated while someone was playing: carry on where they were
-  $('loading').textContent = 'Ready when you are'; $('begin').hidden = false; if (byKey || matchMedia('(hover: hover)').matches) $('begin').focus({ preventScroll: true });
-  $('begin').addEventListener('click', () => { sound.wake(); sound.click(); go(); }, { once: true });
+  go(); // straight to the title, over the live sea. Browsers keep the sound off until the first tap or key, wherever it lands (see Input).
 }
 
 // For anyone adding levels: LK.check() tries every mirror combination on every level.
