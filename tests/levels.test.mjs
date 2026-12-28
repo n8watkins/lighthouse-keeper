@@ -56,6 +56,7 @@ test('levels', async t => {
 
 test('ports of the world', async t => {
   assert.ok(PORTS.length, 'there are ports'); assert.ok(unique(PORTS.map(p => p.land)), 'two ports share an address (?port=)'); assert.ok(unique([...PORTS, ...LEVELS].map(l => l.id)), 'a port shares its id with a level');
+  for (const [k, what] of [[0, 'place'], [3, 'way of drawing'], [4, 'tune']]) assert.ok(unique(PORTS.map(p => p.world[k])), 'two ports share a ' + what); const when = PORTS.map(p => PLACES[p.world[0]].name.split(', ')[1]); assert.ok(when.every(Boolean), 'every port says when it is'); assert.ok(unique(when), 'two ports share a time');
   for (const port of PORTS) await t.test(port.name, () => {
     const [place, sky, weather, style, tune] = port.world, home = PLACES[place]; assert.ok(home && SKIES[sky] && WEATHERS[weather] && STYLES[style], 'its place, sky, weather and style exist'); assert.ok(PIECES_OF_MUSIC.includes(tune), `there is a piece of music called ${tune}`);
     assert.match(port.name + port.hint + port.art + home.name + home.story, printable); for (const part of ['lamp', 'hood', 'glassIn', 'buoy']) assert.ok(MODELS[home[part]], `it has its own ${part}`); assert.equal(home.crew.length, 2, 'a sailor waiting and a sailor cheering');
