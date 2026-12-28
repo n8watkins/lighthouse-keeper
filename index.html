@@ -198,6 +198,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:
 #portList .grand{grid-column:1/-1;background:#8a5a12;font-size:25px}
 #portList .grand:hover{background:#a06a18}
 @media (max-width:379px){#game.grand :is(#tools,#shores){gap:5px}#game.grand #tools .icon{width:43px;height:46px}}
+@media (max-height:400px) and (orientation:landscape){#game.grand{grid:"where deck clock" auto "tools deck hint" minmax(0,1fr)/minmax(0,1fr) minmax(0,2.1fr) minmax(0,1fr)}#game.grand #tools{align-self:end}#game.grand #hint{place-self:end;align-content:end;text-align:end;max-width:9.5em}} /* a phone on its side: the words move to the free corner */
 
 /* By day the picture is bright, so the words on it are dark */
 [data-page=light]{--wash:232,244,252;--halo:240,248,255}
@@ -352,7 +353,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
     <button id="play" class="go" type="button"><span></span><small></small></button>
     <button id="toChapters" class="quiet" type="button">Chapters<small id="starsNote"></small></button>
     <button id="toDaily" class="quiet" type="button">Tonight’s storm<small id="dailyNote"></small></button>
-    <button id="toPorts" class="quiet" type="button">The ports<small>Nine to try</small></button>
+    <button id="toPorts" class="quiet" type="button">The ports<small>Ten to try</small></button>
     <button id="toWatch" class="quiet" type="button">The long watch<small id="watchNote"></small></button>
   </nav>
 </main>
@@ -415,8 +416,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
   <div class="acts"><button id="resume" class="go" type="button"></button><button id="sheetRestart" class="quiet" type="button">Start this level again</button><button id="leave" class="quiet" type="button">Leave</button></div>
   <label><span>Music</span><input id="musicLevel" type="range" min="0" max="10" step="1"></label>
   <label><span>Sound</span><input id="fxLevel" type="range" min="0" max="10" step="1"></label>
-  <div class="pick" role="group" aria-label="Storm clock"><span>Storm clock</span><span><button type="button" data-set="calm" data-to="">On</button><button type="button" data-set="calm" data-to="1">Off</button></span></div>
-  <p class="note">With the clock off, the storm never comes and you can take all night. You need the clock for the Swift star.</p>
+  <div class="pick storm" role="group" aria-label="Storm clock"><span>Storm clock</span><span><button type="button" data-set="calm" data-to="">On</button><button type="button" data-set="calm" data-to="1">Off</button></span></div>
+  <p class="note storm">With the clock off, the storm never comes and you can take all night. You need the clock for the Swift star.</p>
   <div class="pick order" role="group" aria-label="Chapters"><span>Chapters</span><span><button type="button" data-set="open" data-to="">In order</button><button type="button" data-set="open" data-to="1">All open</button></span></div>
   <p class="note order">All open lets you sail to any level right away.</p>
   <div class="pick" role="group" aria-label="Graphics"><span>Graphics</span><span><button type="button" data-set="low" data-to="">Full</button><button type="button" data-set="low" data-to="1">Basic</button></span></div>
@@ -6469,7 +6470,7 @@ const grand = {
   help() { // the next thing to change on this shore, in the order the light will meet it; or where to go instead
     if (this.won || game.paused || this.hint >= 0) return; const wait = Math.ceil(game.rest - world.now); if (wait > 0) { sound.stuck(0); return this.tell(`The old keeper is thinking. Ask again in ${plural(wait, 'second')}.`, 3); }
     const { movers } = this.board, win = this.level.answer, wrong = m => win[m.id] !== this.state[m.id], order = [...shineAll(this.board, win).hit].map(id => movers[id]).filter(wrong), here = order.filter(m => m.side === this.face), m = here[0]; if (this.goal()) this.go(this.face);
-    if (!m) { const next = order[0]; return this.tell(next ? `Everything at ${this.level.sides[this.face].name} is right. Try ${this.level.sides[next.side].name}.` : 'Everything is right.', 6); }
+    if (!m) { const next = [1, 2, 3].map(k => order.find(o => o.side === (this.face + k) % 4)).find(Boolean); return this.tell(next ? `Everything at ${this.level.sides[this.face].name} is right. Try ${this.level.sides[next.side].name}.` : 'Everything is right.', 6); }
     this.hint = m.id; game.helped = true; game.rest = world.now + REST[Math.min(game.asked++, REST.length - 1)]; this.tell({ car: 'Roll the car under the arrow to the ring that glows.', table: `Turn the stage ${plural((win[m.id] - this.state[m.id] + 4) % 4, 'time')}.` }[m.kind] || 'Turn the mirror under the arrow.'); sound.sing('glass', ladder(sound.now().tones, 76, 95)[1], { vol: .8 });
   },
 
@@ -6547,7 +6548,7 @@ const grand = {
   place(t, yaw) { // towers rise behind the ship as you come round, like scenery on a stage, and sink before they are in the way
     const T = still.matches ? 14 : t; for (const [name, side, x, y, a, size] of this.level.scenery) { const [X, Z] = outward(side, x, y), k = smooth(.80, .40, Math.cos(yaw - Math.atan2(X, Z))); if (k < .02) continue; gfx.put(name, X, 0, Z, { yaw: a + side * quarter, size, tall: k, glow: 1 }); if (name === 'yorkLiberty') gfx.pool(X, Z, X, Z, [.5, .38, .14], 1.6); else if (SCENE_GLOW[name]) { const [w, d] = SCENE_GLOW[name], [p, q] = [outward(side, x - w * size, y - d * size), outward(side, x + w * size, y - d * size)]; gfx.pool(...p, ...q, [.55 * k, .38 * k, .16 * k], 1.1); } }
     [['yorkTug', 11.3, .030, 0, 1.25], ['yorkFerry', 12.0, -.024, 2.2, 1.5], ['yorkTug', 11.7, .026, 3.9, 1.15]].forEach(([name, r, v, at, size]) => { const a = at + T * v, x = Math.sin(a) * r, z = Math.cos(a) * r, hide = Math.cos(yaw - a) > .86 && this.out < .5 ? 0 : 1; if (!hide) return; const way = a + (v > 0 ? 0 : Math.PI), f = world.afloat(x, z, way, .3); gfx.put(name, x, f.y, z, { yaw: way, pitch: f.pitch, roll: f.roll, size }); gfx.pool(x, z, x, z, [.5, .36, .14], .6); });
-    const air = T * .02 + 2.4, up = this.out <= 1 ? 1 - smooth(.1, .5, this.out) : smooth(1.4, 1.9, this.out); if (up > .03) gfx.put('yorkAirship', Math.sin(air) * 15, 8.2 + Math.sin(T * .15) * .15, Math.cos(air) * 15, { yaw: air, size: 1.5 * up }); // an airship on its rounds, and three biplanes in formation
+    const air = T * .02 + 2.4, up = this.out <= 1 ? (1 - smooth(.1, .5, this.out)) * smooth(.45, .10, Math.cos(yaw - air)) : smooth(1.4, 1.9, this.out); if (up > .03) gfx.put('yorkAirship', Math.sin(air) * 15, 8.2 + Math.sin(T * .15) * .15, Math.cos(air) * 15, { yaw: air, size: 1.5 * up }); // an airship on its rounds, and three biplanes in formation
     const low = this.ended ? ease3(this.ended / 4) : 0; for (let k = 0; k < 3; k++) { const a = T * .15 + low * 2.2 + [0, -.05, .05][k] - (k ? .08 : 0), r = lerp(13.2, 7.6, low) + [0, 1.1, -1.1][k], y = lerp(5.4, 4.6, low) + Math.sin(T * .7 + k) * .10, seen = lerp(smooth(.45, .10, Math.cos(yaw - a)), 1, clamp(Math.max(this.out, low))); if (seen < .03) continue; // they pass behind the ship, never in front of the shore you are working on
       gfx.put('harborPlane', Math.sin(a) * r, y, Math.cos(a) * r, { yaw: a, roll: -.30 - .2 * low, size: 1.25 * seen }); gfx.spark(Math.sin(a - .06) * r, y, Math.cos(a - .06) * r, .25, [1, .5, .3], .7 * seen); }
   },
@@ -7562,7 +7563,7 @@ function toEnd() {
 /* ---------- Pause and settings ---------- */
 function openSheet() {
   if (game.screen === 'game' && (game.won || stage.over)) return; const playing = game.screen === 'game';
-  game.paused = playing; sound.muffle(true); $('sheetTitle').textContent = playing ? 'Paused' : 'Settings'; $('resume').textContent = playing ? 'Keep going' : 'Done'; $('sheetRestart').hidden = !playing || game.mode === 'watch'; $('leave').hidden = !playing; for (const e of document.querySelectorAll('.order')) e.hidden = playing; $('leave').textContent = game.mode === 'story' ? 'Back to the chapters' : game.mode === 'port' || game.mode === 'grand' ? 'Back to the ports' : 'Back to the title';
+  game.paused = playing; sound.muffle(true); $('sheetTitle').textContent = playing ? 'Paused' : 'Settings'; $('resume').textContent = playing ? 'Keep going' : 'Done'; $('sheetRestart').hidden = !playing || game.mode === 'watch'; $('leave').hidden = !playing; for (const e of document.querySelectorAll('.order')) e.hidden = playing; for (const e of document.querySelectorAll('#sheet .storm')) e.hidden = playing && game.mode === 'grand'; $('leave').textContent = game.mode === 'story' ? 'Back to the chapters' : game.mode === 'port' || game.mode === 'grand' ? 'Back to the ports' : 'Back to the title';
   dress(); $('sheet').hidden = false; $(game.screen).inert = true; $('settings').hidden = true; $('resume').focus({ preventScroll: true }); sound.page();
 }
 function closeSheet() { if ($('sheet').hidden) return; $('sheet').hidden = true; $(game.screen).inert = false; $('settings').hidden = game.screen === 'game'; game.paused = false; sound.muffle(false); if (byKey) (game.screen === 'game' ? $('pause') : $('settings')).focus(); }

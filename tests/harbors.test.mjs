@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { page } from './difficulty.mjs';
 
 Object.assign(globalThis, { innerWidth: 1280, innerHeight: 720 });
-const { HARBORS, surveyHarbor, shineAll, answers, outward, stepsTo, PLACES, SKIES, WEATHERS, STYLES, MODELS, KIND } = new Function('matchMedia',
-  `'use strict'; ${page.slice(page.indexOf('/* ---------- Rules'), page.indexOf('/* ---------- The harbour'))}; return { HARBORS, surveyHarbor, shineAll, answers, outward, stepsTo, PLACES, SKIES, WEATHERS, STYLES, MODELS, KIND };`)(() => ({ matches: false }));
+const { HARBORS, surveyHarbor, shineAll, answers, outward, stepsTo, PLACES, SKIES, WEATHERS, STYLES, MODELS } = new Function('matchMedia',
+  `'use strict'; ${page.slice(page.indexOf('/* ---------- Rules'), page.indexOf('/* ---------- The harbour'))}; return { HARBORS, surveyHarbor, shineAll, answers, outward, stepsTo, PLACES, SKIES, WEATHERS, STYLES, MODELS };`)(() => ({ matches: false }));
 const music = page.slice(page.indexOf('/* ---------- Music'), page.indexOf('/* ---------- The mixing desk'));
-const printable = /^[\x20-\x7e–—’…]*$/; // the embedded lettering has these characters and no others
+const printable = /^[\x20-\x7e–’…]*$/; // the embedded lettering has these characters and no others
 
 test('a square of a shore has one place in the harbor', () => {
   const all = new Set(); for (let side = 0; side < 4; side++) for (let u = -4; u <= 4; u++) for (let v = 5; v <= 9; v++) all.add(outward(side, u, v).join());
@@ -48,6 +48,5 @@ for (const harbor of HARBORS) {
     const [place, sky, weather, style, tune] = harbor.world; assert.ok(PLACES[place]); assert.ok(SKIES[sky]); assert.ok(WEATHERS[weather]); assert.ok(STYLES[style]); assert.match(music, new RegExp(`^  ${tune}: \\{`, 'm')); assert.match(PLACES[place].name + PLACES[place].story, printable);
     for (const name of [...PLACES[place].models, ...harbor.scenery.map(s => s[0]), PLACES[place].birds]) { assert.equal(typeof MODELS[name], 'function', `no model called ${name}`); }
     for (const [name] of harbor.scenery) assert.ok(PLACES[place].models.includes(name), `${name} is not loaded with the place`);
-    assert.ok(KIND);
   });
 }

@@ -43,6 +43,11 @@ Progress is saved in the browser.
   Each one is played on the chart of a level from the first seven chapters.
   `?port=newyork` at the end of the address opens one directly.
   The others are `japan`, `santamonica`, `sanfrancisco`, `alexandria`, `dover`, `singapore`, `samoa` and `portugal`.
+- **Grand harbors:** one large puzzle on four shores that you travel between.
+  Every shore has a lamp for the ship in the middle, and the light for each lamp comes from another shore, so none of them can be solved alone.
+  There is no clock, and the harbor is kept as you left it.
+  The first is New York in 1935 (travel poster): mirrors, colored glass and a drawbridge at the Battery, mirrors on rails in Brooklyn, a revolving stage in Midtown, and splitting glass with a powerhouse at Liberty Island.
+  `?harbor=newyork` opens it directly.
 - **Tonight's storm:** one new level a day, the same for everybody.
 - **The long watch:** night after night on one clock. Every night you win adds
   some time back.
