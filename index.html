@@ -230,7 +230,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
 <main id="title" class="screen cover" hidden>
   <div>
     <h1>Lighthouse Keeper</h1>
-    <p class="sub">Turn the mirrors to light every boat before the storm hits.</p>
+    <p class="sub" id="sub">Turn the mirrors to light every boat before the storm hits.</p>
   </div>
   <nav class="menu" aria-label="Main menu">
     <button id="play" class="go" type="button"><span></span><small></small></button>
@@ -2496,6 +2496,7 @@ const doneIn = c => chapterLevels(c).filter(starsOf).length;
 const allStars = () => LEVELS.reduce((sum, level) => sum + bits(starsOf(level)), 0);
 const OPENS = 7; // levels to finish in a chapter before the next one opens
 const reached = SECOND_70.map((ids, c) => ids.some(id => progress.stars[id]) || c > 0 && SECOND_70[c - 1].filter(id => progress.stars[id]).length >= OPENS); // before the levels were redrawn
+const isBack = () => { const known = new Set(LEVELS.map(l => l.id)), old = new Set(SECOND_70.flat()); return Object.keys(progress.stars).some(id => !known.has(id)) && !LEVELS.some(l => !old.has(l.id) && starsOf(l)); }; // somebody who played before the levels were redrawn, and hasn't finished a new one yet
 const chapterOpen = c => !c || reached[c] || doneIn(c) > 0 || doneIn(c - 1) >= OPENS;
 function levelOpen(level) { // three unfinished levels to choose from, so nobody gets stuck on one
   if (starsOf(level)) return true;
@@ -2532,6 +2533,7 @@ function toTitle() {
   Object.assign(island, { fleet: 0, seat: 'side' }); island.open('title', 'harbour'); sound.full = null; sound.play('title'); sound.muffle(false);
   const next = upNext(), [big, small] = $('play').children, fresh = !allStars();
   big.textContent = fresh ? 'Play' : next ? 'Continue' : 'Play again'; small.textContent = next ? (fresh ? next.name : `${CHAPTERS[next.chapter].name}: ${next.name}`) : 'All seven chapters are lit';
+  if (isBack()) $('sub').textContent = 'The charts are new, and harder. Every chapter you reached is still open.'; else $('sub').textContent = 'Turn the mirrors to light every boat before the storm hits.';
   $('starsNote').textContent = `${allStars()} of ${MOST_STARS} stars`;
   $('dailyNote').textContent = progress.day === today() ? `Done, ${plural(bits(progress.dayStars), 'star')}` : progress.day === today(1) && progress.streak > 1 ? `${progress.streak} nights in a row` : 'New every night';
   $('watchNote').textContent = progress.nights ? `Best: ${plural(progress.nights, 'night')}` : 'How long can you last?';
@@ -2739,7 +2741,7 @@ function step(dt) {
   if (game.paused) return;
   world.now += dt; world.flash = Math.max(0, world.flash - dt * 3); world.shake = Math.max(0, world.shake - dt * 2.4); world.stepBits(dt);
   for (const s of soon.slice()) if ((s.seconds -= dt) <= 0) { soon.splice(soon.indexOf(s), 1); s.run(); }
-  if (world.scene === 'island') island.step(dt); else { weather(dt); stage.step(dt); if (stage.board.whale && stage.spout > game.spout && !game.won) sound.spout(stage.whaleAt[0]); game.spout = stage.spout; $('ask').classList.toggle('rest', world.now < game.rest); }
+  if (world.scene === 'island') island.step(dt); else { weather(dt); stage.step(dt); if (stage.board.whale && stage.spout > game.spout && !game.won) sound.spout(stage.whaleAt[0]); game.spout = stage.spout; const resting = world.now < game.rest; if (resting !== $('ask').classList.contains('rest')) { $('ask').classList.toggle('rest', resting); if (!resting && stage.hint < 0 && !stage.beam.awake.size) tell(''); } }
 }
 function draw() {
   if (!gfx.ok) return; gfx.size(); gfx.clear(); const W = innerWidth, H = innerHeight, board = world.scene === 'board', away = !$('sheet').hidden || (!$('card').hidden && (stage.over !== 'win' || (H < 541 && W > H))); let view;
