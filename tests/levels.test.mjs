@@ -53,6 +53,9 @@ test('saves from earlier versions', () => {
   assert.equal(SECOND_70.length, CHAPTERS.length); assert.ok(SECOND_70.every(ids => ids.length === 10));
   for (const id of FIRST_24) assert.ok(SECOND_70.flat().includes(id), `${id} is in no chapter, so a save from the first version would lose its place`);
   for (const [c, ids] of SECOND_70.entries()) for (const id of ids) { const now = LEVELS.find(l => l.id === id); assert.ok(!now || now.chapter === c, `${id} moved to another chapter`); }
+  // These nine teach the same thing on a new chart, so their stars still count. Any other new puzzle needs an id nobody has stars for.
+  const kept = 'first-light pass-it-on the-long-way-round set-in-stone split-the-light tied-together red-sky-at-night a-visitor two-keepers'.split(' ');
+  assert.deepEqual(LEVELS.filter(l => SECOND_70.flat().includes(l.id)).map(l => l.id), kept);
 });
 
 test('levels', async t => {
