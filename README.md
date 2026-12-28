@@ -44,7 +44,7 @@ Settings can turn the storm clock off, and has simpler graphics for slower devic
 
 | Glass Reef | Painted Water | Twin Lights |
 | --- | --- | --- |
-| ![A level in green water, with the beam bouncing between mirrors around coral rocks](docs/reef.jpg) | ![A level in purple water, with paper lanterns floating around it and a ring of red glass](docs/painted.jpg) | ![The last level, with two lighthouses, lightning, and storm clouds closing in from every side](docs/storm.jpg) |
+| ![A level in green water, with the beam bouncing between mirrors around coral rocks](docs/reef.jpg) | ![A level in purple water, with rings of blue and red glass and a boat flying a red and a blue flag](docs/painted.jpg) | ![The last level, with two lighthouses, a shutter, a sleeping seal, and storm clouds closing in from every side](docs/storm.jpg) |
 
 ## Pieces
 
@@ -59,7 +59,7 @@ Settings can turn the storm clock off, and has simpler graphics for slower devic
   Light passes over them, but a level isn't won while a seal is awake.
 - **The whale** stops the light, and swims between two spots every time a
   mirror turns.
-- **The bell and the shutter:** a shutter stops the light until another beam reaches the bell.
+- **The bell and the shutter:** a shutter stops the light until light from somewhere reaches the bell.
 - **Rocks** stop the light.
 - **Boats** let light pass, so one beam can reach several.
 
