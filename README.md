@@ -37,12 +37,13 @@ Progress is saved in the browser.
   The storm at the end of the clock fits the weather, whether that is rain, snow, sand or a sky full of meteors.
 - **Music that does not stop:** every place has a playlist of string quartets, solo piano, orchestra or Swedish folk fiddle that goes round for as long as you stay.
   The recordings are public domain, and [music/CREDITS.md](music/CREDITS.md) says who played what and where each one came from.
-- **A grand harbor:** one large puzzle on four shores that you travel between.
-  Every shore has a lamp for the ship in the middle, and the light for each lamp comes from another shore, so none of them can be solved alone.
+- **Two grand harbors:** each is one large puzzle on four shores that you travel between.
+  Every shore has a lamp for what stands in the middle, and the light for each lamp comes from another shore, so none of them can be solved alone.
   There is no clock, and the harbor is kept as you left it.
-  It is New York in 1935, drawn as a travel poster: mirrors, colored glass and a drawbridge at the Battery, mirrors on rails in Brooklyn, a revolving stage in Midtown, and splitting glass with a powerhouse at Liberty Island.
-  A mirror shows by its shape what it can do: a round one turns, one on a red cart slides, and one in plain stone never moves.
-  `?harbor=newyork` at the end of the address opens it directly.
+  New York in 1935 is drawn as a travel poster, with an ocean liner in the middle: mirrors, colored glass and a drawbridge at the Battery, mirrors on rails in Brooklyn, a revolving stage in Midtown, and splitting glass with a powerhouse at Liberty Island.
+  Singapore in 2219 is drawn as a circuit board, with a tower of light in the middle: drones that carry mirrors from pad to pad, prisms that split white light into red and blue, light gates that join two shores, and a logic gate that needs both colors at once.
+  A mirror shows by its shape what it can do: a round one turns, one on a red cart slides, one under a drone flies, and one in plain stone never moves.
+  `?harbor=newyork` or `?harbor=singapore` at the end of the address opens one directly.
 - **Tonight's storm:** one new level a day, the same for everybody.
 - **The long watch:** night after night on one clock. Every night you win adds
   some time back.
@@ -56,10 +57,11 @@ A level finished with help only earns the first star.
 
 Settings can turn the storm clock off, open every chapter at once, and switch to simpler graphics for slower devices.
 
-New York, and five of the 70 levels:
+New York, Singapore, and five of the 70 levels:
 
 <p>
 <img src="docs/newyork.jpg" width="32%" alt="New York harbor in 1935 as a travel poster: an ocean liner between four shores of mirrors, with the skyline and a bridge behind it">
+<img src="docs/singapore.jpg" width="32%" alt="Singapore in 2219 as a circuit board: a lit tower between four shores of mirrors, and a hundred drones that draw an orchid above it">
 <img src="docs/comic.jpg" width="32%" alt="A sea of lava between volcanoes, drawn as a comic book">
 <img src="docs/watercolour.jpg" width="32%" alt="Cherry blossom islands at dawn, painted in watercolor">
 <img src="docs/glass.jpg" width="32%" alt="Giant crystals on a violet sea made of stained glass">
