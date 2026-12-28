@@ -129,6 +129,12 @@ playing and the one after it are kept. If no recording can be had, as when
 `index.html` is opened from a folder, the game plays the music it writes for
 itself, which builds as the storm gets closer.
 
+## Putting it online
+
+Every push to `main` goes online by itself.
+Cloudflare runs `node --test`, and if all of it passes it puts `index.html` and the recordings on [lighthousekeeper.n8builds.dev](https://lighthousekeeper.n8builds.dev).
+If a test fails, the site stays as it was.
+
 ## Fonts
 
 The embedded lettering is a renamed subset of Londrina Solid and Alegreya Sans,
