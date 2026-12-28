@@ -29,6 +29,11 @@ Progress is saved in the browser.
   weather, 13 drawing styles and 24 pieces of music, mixed so that no two levels
   are the same. The storm at the end of the clock fits the weather, whether that
   is rain, snow, sand or a sky full of meteors.
+- **Ports of the world:** real harbors, each drawn the way people draw there,
+  with its own lighthouse, boats and music. Three so far: Tomonoura in Japan as a
+  woodblock print, Apia in Samoa as painted bark cloth, and Cascais in Portugal
+  as blue and white tiles. `?port=japan` (or `samoa`, or `portugal`) at the end of
+  the address opens one directly.
 - **Tonight's storm:** one new level a day, the same for everybody.
 - **The long watch:** night after night on one clock. Every night you win adds
   some time back.

@@ -10,8 +10,8 @@ const start = page.indexOf('/* ---------- Rules'), end = page.indexOf('/* ------
 assert.ok(start > 0 && end > start, 'index.html should have its Rules, Levels and level maker sections, and The harbour after the worlds');
 // Everything up to the first screen is plain data and functions, so it runs without a browser. This stands in for the two things it asks one: does the player want less motion, and how large is the window?
 Object.assign(globalThis, { innerWidth: 1280, innerHeight: 720 });
-const { LEVELS, CHAPTERS, FIRST_24, NIGHTS, TONIGHT, PIECES, CELLS, parse, solve, makeLevel, PLACES, SKIES, WEATHERS, STORMS, STYLES, MODELS, KIND, WORLDS, CHAPTER_WORLDS, worldOf, world } = new Function('matchMedia',
-  `'use strict'; ${page.slice(start, end)}; return { LEVELS, CHAPTERS, FIRST_24, NIGHTS, TONIGHT, PIECES, CELLS, parse, solve, makeLevel, PLACES, SKIES, WEATHERS, STORMS, STYLES, MODELS, KIND, WORLDS, CHAPTER_WORLDS, worldOf, world };`)(() => ({ matches: false, addEventListener() {} }));
+const { LEVELS, CHAPTERS, FIRST_24, NIGHTS, TONIGHT, PIECES, CELLS, parse, solve, makeLevel, PLACES, SKIES, WEATHERS, STORMS, STYLES, MODELS, KIND, WORLDS, CHAPTER_WORLDS, PORTS, worldOf, world } = new Function('matchMedia',
+  `'use strict'; ${page.slice(start, end)}; return { LEVELS, CHAPTERS, FIRST_24, NIGHTS, TONIGHT, PIECES, CELLS, parse, solve, makeLevel, PLACES, SKIES, WEATHERS, STORMS, STYLES, MODELS, KIND, WORLDS, CHAPTER_WORLDS, PORTS, worldOf, world };`)(() => ({ matches: false, addEventListener() {} }));
 const music = page.slice(page.indexOf('/* ---------- Music'), page.indexOf('/* ---------- The mixing desk')), PIECES_OF_MUSIC = [...music.slice(music.indexOf('PIECES_OF_MUSIC')).matchAll(/^ {2}([a-z]\w*): \{/gm)].map(m => m[1]);
 
 const unique = list => new Set(list).size === list.length;
@@ -54,6 +54,16 @@ test('levels', async t => {
   });
 });
 
+test('ports of the world', async t => {
+  assert.ok(PORTS.length, 'there are ports'); assert.ok(unique(PORTS.map(p => p.land)), 'two ports share an address (?port=)'); assert.ok(unique([...PORTS, ...LEVELS].map(l => l.id)), 'a port shares its id with a level');
+  for (const port of PORTS) await t.test(port.name, () => {
+    const [place, sky, weather, style, tune] = port.world, home = PLACES[place]; assert.ok(home && SKIES[sky] && WEATHERS[weather] && STYLES[style], 'its place, sky, weather and style exist'); assert.ok(PIECES_OF_MUSIC.includes(tune), `there is a piece of music called ${tune}`);
+    assert.match(port.name + port.hint + port.art + home.name + home.story, printable); for (const part of ['lamp', 'hood', 'glassIn', 'buoy']) assert.ok(MODELS[home[part]], `it has its own ${part}`); assert.equal(home.crew.length, 2, 'a sailor waiting and a sailor cheering');
+    assert.ok(!Object.entries({ ...WORLDS, ...CHAPTER_WORLDS }).some(([, w]) => w[0] === place || w[3] === style), 'nothing in the story looks like it'); const r = solve(port); assert.ok(!r.startsSolved && r.wins.length, 'it can be solved'); assert.equal(r.taps, port.taps, 'fewest turns');
+    for (const name of new Set([...Object.keys(MODELS)].filter(n => [home.lamp, home.hood, home.glassIn, home.buoy, home.raft, ...home.crew, ...home.rocks, ...home.boats, ...home.things.map(x => x[0]), ...home.far.map(x => x[0])].includes(n)))) { const m = MODELS[name](); assert.ok(m.i.length && [...m.p, ...m.n].every(Number.isFinite), `${name} is built without gaps`); }
+  });
+});
+
 test('worlds', async t => {
   assert.ok(PIECES_OF_MUSIC.length > 7, 'the music should be found');
   const known = (world, whose) => {
@@ -69,7 +79,7 @@ test('worlds', async t => {
   await t.test('everything a place or a weather needs is there', () => {
     const model = (name, whose) => assert.ok(MODELS[String(name).split(':')[0]], `${whose}: there is no model called ${name}`);
     for (const [w, h] of [[1280, 720], [390, 844]]) for (const scene of ['board', 'title']) { Object.assign(globalThis, { innerWidth: w, innerHeight: h }); world.scene = scene; // some places arrange their skyline by the shape of the window
-      for (const [id, p] of Object.entries(PLACES)) { assert.match(p.name, printable, id); for (const [name] of [...(p.things || []), ...(p.far || [])]) model(name, id); for (const name of [p.models, p.rocks, p.boats, p.raft, p.birds].flat().filter(Boolean)) model(name, id); } }
+      for (const [id, p] of Object.entries(PLACES)) { assert.match(p.name, printable, id); for (const [name] of [...(p.things || []), ...(p.far || [])]) model(name, id); for (const name of [p.models, p.rocks, p.boats, p.raft, p.birds, p.lamp, p.hood, p.glassIn, p.buoy, p.crew].flat().filter(Boolean)) model(name, id); } }
     for (const [id, w] of Object.entries(WEATHERS)) { assert.match(w.name, printable, id); assert.ok(STORMS[w.storm || 'rain'], `${id}: there is no storm called ${w.storm}`); for (const name of w.models || []) model(name, id); }
     for (const o of [...Object.values(SKIES), ...Object.values(STORMS), ...Object.values(STYLES)]) assert.match(o.name, printable);
   });

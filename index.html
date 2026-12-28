@@ -210,6 +210,10 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:
 .slip .quiet:hover{background:rgba(11,33,64,.1)}
 .slip .go{min-width:150px}
 [data-keys] .slip button:focus-visible{outline-color:var(--ink)}
+#portList{display:grid;gap:10px;margin-top:20px}
+#portList button{min-height:62px;padding:8px 18px 11px;border-radius:10px;background:#17396a;color:var(--cream);font:var(--display);font-size:25px;text-align:left}
+#portList button:hover{background:#1f4983}
+#portList small{display:block;font:500 15px/1.2 'Keeper Text',system-ui,sans-serif;margin-top:4px;opacity:.92}
 #earned{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:18px}
 #earned li{display:grid;justify-items:center;align-content:start;gap:2px;font-size:15px;line-height:1.2}
 #earned b{font:var(--display);font-size:22px}
@@ -257,7 +261,6 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
   #title.cover,#load .art::after{background:linear-gradient(rgba(var(--wash),.32),transparent 24%,transparent 52%,rgba(var(--wash),.68) 84%)}
   .menu{--in:16px;width:auto;grid-template-columns:1fr 1fr}
   .menu .go{grid-column:1/-1}
-  .menu .quiet.lone{grid-column:1/-1}
   #chapters{background:linear-gradient(rgba(var(--wash),.42),transparent 20%,transparent 34%,rgba(var(--wash),.6) 50%,rgba(var(--wash),.74))}
   #page{grid-template-columns:1fr;gap:16px}
   #page .log{font-size:17px}
@@ -265,11 +268,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
 @media (max-height:540px) and (orientation:landscape){
   .cover h1,.cover h2{font-size:46px}.cover p.sub{margin-top:6px;font-size:16px}
   #load h1{font-size:46px}#load .words{gap:10px}
-  .menu{--in:18px;width:auto;grid-template-columns:repeat(4,auto);justify-content:start;gap:10px;align-items:stretch}.go,.quiet{min-height:46px;font-size:21px;padding-inline:18px}
+  .menu{--in:18px;width:auto;grid-template-columns:repeat(3,auto);justify-content:start;gap:10px;align-items:stretch}.go,.quiet{min-height:46px;font-size:21px;padding-inline:18px}
   #page h2{font-size:36px}#page .log{font-size:15px;line-height:1.3;margin-top:6px}.string+.string{margin-top:2px}.lamp{width:42px;height:44px;font-size:22px}#pages{margin-top:2px}#pages .dot{height:34px}
   .slip{padding:18px 24px 20px;width:min(560px,calc(100vw - 36px))}.slip h2{font-size:31px}.slip .text{margin-top:6px;max-width:none;font-size:17px}.slip .row{margin-top:12px}#earned{margin-top:8px}#earned svg{width:34px;height:34px}
+  #ports{width:min(640px,calc(100vw - 36px))}#portList{grid-template-columns:repeat(3,1fr);margin-top:14px}#portList button{font-size:20px;padding-inline:12px;line-height:1.05}#portList small{font-size:14px}
 }
 @media (max-height:540px) and (orientation:landscape) and (min-width:640px){.slip.won{left:auto;right:calc(var(--right) - 8px);width:min(500px,55vw);padding-inline:16px;transform:translateY(-50%);animation-name:slipin}.slip.won .go{min-width:100px}.slip.won .row{gap:8px}.slip.won button{padding-inline:clamp(9px,(55vw - 296px)/6,18px)}.slip.won #earned{gap:3px}} /* on a phone held sideways too, a win leaves the lit chart in view */
+@media (max-height:540px) and (orientation:landscape) and (min-width:800px){.menu{grid-template-columns:repeat(5,auto)}}
 @media (max-height:400px) and (orientation:landscape){#lampName{margin-top:4px;min-height:0;line-height:1.2}#lampName small{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media (max-height:350px) and (orientation:landscape){#page h2{font-size:30px}#page .log{font-size:14px;line-height:1.22}.lamp{width:40px;height:36px;font-size:19px}#pages .icon{height:38px}#pages .dot{height:26px}.string li{gap:2px;--sag:10px}.string li:nth-of-type(1),.string li:nth-of-type(5){--sag:5px}.string li:nth-of-type(3){--sag:12px}} /* the smallest phones, held sideways */
 @media (max-height:640px) and (orientation:portrait){#page .log{display:none}.slip{padding:20px 20px 22px}.slip h2{font-size:31px}.slip .text{margin-top:6px;font-size:17px}#earned{margin-top:10px}#earned svg{width:38px;height:38px}.slip .row{margin-top:14px;gap:10px}}
@@ -325,7 +330,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
     <button id="play" class="go" type="button"><span></span><small></small></button>
     <button id="toChapters" class="quiet" type="button">Chapters<small id="starsNote"></small></button>
     <button id="toDaily" class="quiet" type="button">Tonight’s storm<small id="dailyNote"></small></button>
-    <button id="toWatch" class="quiet lone" type="button">The long watch<small id="watchNote"></small></button>
+    <button id="toWatch" class="quiet" type="button">The long watch<small id="watchNote"></small></button>
+    <button id="toPorts" class="quiet" type="button">The ports<small>Three to try</small></button>
   </nav>
 </main>
 
@@ -368,6 +374,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
   <p id="cardText" class="text"></p>
   <ol id="earned"></ol>
   <div class="row"><button id="cardGo" class="go" type="button"></button><button id="cardMore" class="quiet" type="button"></button><button id="cardBack" class="quiet" type="button"></button></div>
+</section>
+
+<section id="ports" class="slip" role="dialog" aria-modal="true" aria-labelledby="portsTitle" hidden>
+  <h2 id="portsTitle">Ports of the world</h2>
+  <p class="text">Each one is drawn the way people draw there.</p>
+  <div id="portList"></div>
+  <div class="row"><button id="portsBack" class="quiet" type="button">Back</button></div>
 </section>
 
 <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden><div class="panel">
@@ -1216,6 +1229,10 @@ const M4 = { // column-major, like WebGL
     const f = 1 / Math.tan(fov / 2), o = new Float32Array(16);
     o[0] = f / aspect; o[5] = f; o[8] = -sx; o[9] = -sy; o[10] = (far + near) / (near - far); o[11] = -1; o[14] = 2 * far * near / (near - far);
     return o;
+  },
+  ground(VP) { // from a spot on the page (-1 to 1) back to the water: the picture of the plane y = 0, turned round
+    const [a, b, c, d, e, f, g, h, i] = [VP[0], VP[8], VP[12], VP[1], VP[9], VP[13], VP[3], VP[11], VP[15]], A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, det = a * A + b * B + c * C || 1e-9;
+    return new Float32Array([A, B, C, 0, c * h - b * i, a * i - c * g, b * g - a * h, 0, b * f - c * e, c * d - a * f, a * e - b * d, 0, 0, 0, 0, 0].map(v => v / det));
   },
   ortho(w, h, near, far) { const o = M4.one(); o[0] = 2 / w; o[5] = 2 / h; o[10] = 2 / (near - far); o[14] = (far + near) / (near - far); return o; },
   look(eye, at, up = [0, 1, 0]) {
@@ -2373,6 +2390,106 @@ vec3 style(vec2 uv) {
   return mix(col, hue * vec3(.97, .96, .93) * (.90 + .16 * tooth), clamp(chalk, 0., 1.) * (.94 - .5 * veil));
 }` },
 });
+
+/* ---------- Three hands from three ports: a woodblock print from Japan, painted bark cloth from Samoa, blue and white tiles from Portugal. ----------
+   Their patterns lie on the water, not on the glass: ground(uv) says which spot of the sea a pixel shows, in squares of the chart. */
+const PORT = HAND + `
+uniform mat4 uGround;
+vec3 ground(vec2 uv) { vec3 q = (uGround * vec4(uv * 2. - 1., 1., 0.)).xyz; return vec3(q.xy / (abs(q.z) < 1e-5 ? 1e-5 : q.z), q.z); } // third: 0 or less above the horizon
+float inChart(vec2 g) { return smoothstep(.25, -.25, max(abs(g.x) - 3.95, abs(g.y) - 4.95)); }
+vec3 page(vec3 c) { c *= uTone.x * uGrade.rgb; float L = luma(c), t = 1. - exp(-1.5 * L); c *= t / max(L, 1e-4); float m = max(c.r, max(c.g, c.b)); if (m > .98) c = mix(vec3(t), c, clamp((.98 - t) / max(m - t, 1e-3), 0., 1.)); return pow(max(c, 0.), vec3(.4545)); } // plain light to the colours of a page
+float zig(float x) { return abs(fract(x) - .5) * 2.; }
+float fill(float d, float e) { return smoothstep(e, -e, d); }
+struct Look { vec4 c; vec3 avg, soft, far; float thing, cloud, line, crease, light, near; vec2 rb; };
+Look look(vec2 uv, vec2 wob, float r) { // what is here, and what is right next to it
+  Look k; k.c = texture(uTex, uv + wob * PX); float me = k.c.a, n = 1., l0 = log2(luma(k.c.rgb) + .04); k.avg = k.c.rgb; k.rb = dye(k.avg); k.line = 0.; k.crease = 0.; k.near = beaming(k.avg);
+  for (int i = 0; i < RING; i++) { vec4 c = texture(uTex, uv + (wob + ring(i) * r) * PX); float e = abs(c.a - me); k.line = max(k.line, step(.26, max(c.a, me)) * smoothstep(.015, .06, e)); k.near = max(k.near, beaming(c.rgb)); k.rb = max(k.rb, dye(c.rgb)); if (e < .02) { k.avg += c.rgb; n++; k.crease = max(k.crease, log2(luma(c.rgb) + .04) - l0); } }
+  k.avg /= n; k.soft = texture(uBloom, uv + wob * PX).rgb; k.far = texture(uSoft, uv).rgb; k.thing = smoothstep(.24, .30, me); k.cloud = smoothstep(.06, .16, me) * (1. - k.thing); k.light = beaming(mix(k.avg, k.c.rgb, .5)); return k;
+}
+`;
+Object.assign(STYLES, {
+  ukiyo: { name: 'Woodblock print from Japan', page: 'dark', wash: '10,24,54', look: under(.45, { haze: .45 }), set: { body: [1], bloom: [0], crisp: [0], edge: [0] },
+    glsl: PORT + `
+const vec3 WASHI = vec3(.955, .905, .800), SUMI = vec3(.085, .110, .215);
+vec3 indigo(float v) { vec3 c = mix(vec3(.075, .135, .300), vec3(.105, .275, .500), smoothstep(.08, .32, v)); c = mix(c, vec3(.300, .520, .640), smoothstep(.32, .54, v)); c = mix(c, vec3(.690, .790, .735), smoothstep(.54, .74, v)); return mix(c, WASHI, smoothstep(.74, .95, v)); }
+float scales(vec2 p, float e) { // seigaiha: rows of round waves, the nearer ones in front of the others
+  const float H = .27; float row = floor(p.y / H);
+  for (int k = 0; k < 5; k++) { float j = row + 2. - float(k), x = p.x + .5 * mod(j, 2.); vec2 q = vec2(fract(x) - .5, p.y - j * H); float d = length(q); if (q.y < 0.02 && d < .5) return fill(abs(fract(d * 6. + .5) - .5) / 6. - .017, e) * step(.12, d) + fill(d - .055, e); }
+  return 0.;
+}
+vec3 style(vec2 uv) {
+  float U = UNIT, veil = uTone.w, T_ = uBrush.w; vec2 px = uv * uBrush.yz, P = px / U; vec3 G = ground(uv); vec4 n1 = texture(uNoise, P * .10), n2 = texture(uNoise, P * .47 + .3), plank = texture(uNoise, P * vec2(.017, .14) + .2);
+  vec2 cut = (n1.xy - .5) * .055 * U + (n2.xy - .5) * .02 * U; float press = smoothstep(.34, .66, n1.w * .6 + n2.w * .4); Look k = look(uv, cut, max(U * mix(.009, .022, press), .8)); float open = (1. - k.thing) * (1. - k.cloud);
+  // water and sky: long rubbed gradients of Prussian blue, and a warm band where the sun is
+  vec3 s = page(mix(mix(k.avg, k.soft, .55), k.far, .35 * open)); float v = luma(s), sea = step(1e-4, G.z), chart = inChart(G.xy) * sea; v += (plank.w - .5) * .05; vec3 col = indigo(v * mix(1., .93, sea)); float hot = s.r - s.b * .98, warm = smoothstep(.04, .26, hot) * mix(mix(.95, .20, smoothstep(.62, .97, uv.y)), mix(.26, .52, aura(k.avg, k.far)), sea); if (sea < .5) col = mix(col, vec3(.120, .290, .520), smoothstep(.66, 1.02, uv.y) * .92); col = mix(col, mix(vec3(.74, .30, .22), vec3(.965, .780, .580), smoothstep(.30, .72, v)), max(warm, smoothstep(.40, .55, hot) * (1. - sea)));
+  // waves cut into the block: scales in drifting patches, long lines between them
+  float px1 = length(fwidth(G.xy)) + 1e-4, seen = sea * (1. - smoothstep(.045, .16, px1)) * open * (1. - veil), patch_ = texture(uNoise, G.xy * .045 + vec2(T_ * .0016, .37)).w, where = smoothstep(.47, .60, patch_) * mix(1., .34, chart);
+  float e = px1 * .85, waves = scales(G.xy * vec2(1.05, 1.05) + vec2(sin(T_ * .25) * .05, 0.), e) * where; float sway = G.y * 2.6 + .30 * sin(G.x * 1.7 + T_ * .35) + .16 * sin(G.x * 4.1 - T_ * .22), lines = fill(abs(fract(sway) - .5) - .055, e * 2.6) * smoothstep(.30, .62, texture(uNoise, vec2(G.x * .06, floor(sway) * .173)).w) * (1. - smoothstep(.40, .52, patch_)) * mix(.75, .28, chart);
+  col = mix(col, mix(col * .60 + vec3(.0, .015, .05), WASHI, smoothstep(.20, .50, 1. - v) * .62), clamp(waves + lines, 0., 1.) * seen * .85);
+  float foam = open * smoothstep(.45, .85, log2((luma(k.c.rgb) + .01) / (luma(k.soft) + .01))) * (1. - veil) * (1. - k.light); col = mix(col, WASHI, foam);
+  if (k.cloud > 0.) { vec3 q = page(mix(k.avg, k.soft, .4)); float c = luma(q); col = mix(col, mix(vec3(.30, .36, .47), WASHI, smoothstep(.30, .85, floor(c * 5. + plank.w) / 5.)), k.cloud * .92); }
+  // things: flat blocks of plant and earth colours, printed in three strengths
+  vec3 q = page(mix(k.avg, k.c.rgb, .3)); float t = max(q.r, max(q.g, q.b)), stepd = (floor(t * 4. + .35 * (plank.w - .5)) + .75) / 4.; vec3 ink = clamp(q / max(t, .02), 0., 1.); ink = mix(vec3(luma(ink)), ink, 1.18); vec3 block = clamp(ink * mix(.40, 1.04, clamp(stepd, 0., 1.)), 0., 1.) * vec3(1., .965, .885) + vec3(.02, .015, .01); block = mix(block, mix(vec3(.215, .395, .545), vec3(.700, .775, .735), smoothstep(.45, .85, luma(q))), (1. - sea * (1. - smoothstep(22., 46., length(G.xy)))) * .86); col = mix(col, block, k.thing);
+  // lamplight is a block of yellow, rubbed out towards its rim
+  float glow = aura(k.c.rgb, k.far) * (1. - k.thing); col = mix(col, vec3(1., .800, .360), smoothstep(.05, .75, glow) * .80 * (1. - veil)); float red = smoothstep(.40, .50, k.rb.x), blue = smoothstep(.12, .26, k.rb.y); vec3 ray = mix(vec3(1., .930, .640), mix(vec3(.88, .24, .17), vec3(.13, .42, .84), blue), max(red, blue)); col = mix(col, ray, k.light);
+  col = mix(col, WASHI, (sin((P.y * 6. + plank.w * 11. + plank.z * 3.) * 6.283) * .5 + .5) * .055 * (1. - k.light)); // the grain of the plank
+  float key = max(k.line * (1. - .85 * k.light * (1. - k.thing)), k.thing * smoothstep(.95, 1.5, k.crease) * .75) * (1. - .6 * veil); key = max(key, (1. - k.thing) * smoothstep(2.4, 1.1, max(abs(G.x) - 3.95, abs(G.y) - 4.95)) * smoothstep(.2, .8, k.near) * (1. - smoothstep(.0, .5, k.light)) * .55); col = mix(col, SUMI, key);
+  col *= 1. + (hairs(P * 1.2) - .1) * .03 + (vn(px * .7) - .5) * .03;
+  vec2 m = min(px, uBrush.yz - px) / U; float rim = min(m.x, m.y) + (n2.w - .5) * .012; col = mix(col, WASHI * (1. - .03 * n2.w), smoothstep(.125, .115, rim)); return mix(col, SUMI, smoothstep(.012, .004, abs(rim - .125)) * .85); // the margin of the sheet
+}` },
+
+  siapo: { name: 'Painted bark cloth from Samoa', page: 'light', wash: '233,211,168', halo: '247,232,200', ink: '#2a1610', look: under(.45, { haze: .5 }), set: { body: [1], bloom: [0], crisp: [0], edge: [0] },
+    glsl: PORT + `
+const vec3 CLOTH = vec3(.925, .835, .660), OA = vec3(.520, .285, .145), LAMA = vec3(.135, .085, .065), LOA = vec3(.735, .235, .115), AGO = vec3(.925, .640, .165);
+float motif(vec2 q, float w, float e) { // one square of a carved printing board; q runs from -.5 to .5
+  vec2 a = abs(q); float d;
+  if (w < .5) { float y = (q.y + .5) * 3., x = q.x * 3. + .5 * mod(floor(y), 2.); d = (zig(x) - fract(y)) * .15; return fill(d, e) * step(a.x, .46); } // rows of triangles
+  if (w < 1.5) { d = (zig((a.x + a.y) * 3.5) - .48) * .10; return fill(d, e); } // squares on their points, one inside another
+  if (w < 2.5) { float r = length(q), t = atan(q.y, q.x), leaf = .49 * sqrt(abs(cos(t * 2.))) + .001; vec2 h = vec2(cos(t * 2.), sin(t * 2.)); float rib = abs(h.y) * r * .5 - .014, veins = (zig(r * 9. - abs(h.y) * 2.2) - .34) * .05; return fill(r - leaf, e) * (1. - fill(min(rib, veins), e)); } // four leaves round a point
+  d = min(zig((q.x + q.y) * 3.), zig((q.x - q.y) * 3.)) * .12 - .026; return fill(d, e); // a net
+}
+vec3 style(vec2 uv) {
+  float U = UNIT, veil = uTone.w; vec2 px = uv * uBrush.yz, P = px / U; vec3 G = ground(uv); vec4 n1 = texture(uNoise, P * .09), n2 = texture(uNoise, P * .52 + .3);
+  vec2 hand = (n1.xy - .5) * .09 * U + (n2.xy - .5) * .035 * U; Look k = look(uv, hand, max(U * mix(.014, .030, smoothstep(.35, .65, n1.w)), 1.)); float real = max(aura(k.soft, k.far), smoothstep(.12, .4, max(k.rb.x, k.rb.y))); k.light *= real; k.near *= real; /* sun on the water is not a beam */ float open = (1. - k.thing) * (1. - k.cloud);
+  // the cloth: beaten inner bark, with ribs from the beater and long fibres
+  float ribs = sin(P.x * 62. + n1.w * 5.) * .5 + .5, fibre = hairs(P * .9) * .6 + vn(P * vec2(3., 26.)) * .4; vec3 cloth = CLOTH * (.95 + .10 * n1.w - .035 * ribs - .06 * fibre + .04 * vn(px * .6));
+  // the sea: brown dye, rubbed through the cloth on a carved board. The board has the size of the chart's own squares
+  vec3 s = page(mix(mix(k.avg, k.soft, .6), k.far, .3 * open)); float v = luma(s) + (n1.w - .5) * .10, sea = step(1e-4, G.z), chart = inChart(G.xy) * sea, px1 = length(fwidth(G.xy)) + 1e-4, near_ = 1. - smoothstep(.12, .30, px1), rub = smoothstep(.16, .52, vn(P * 9.) * .45 + vn(px * .33) * .30 + n2.w * .40);
+  vec2 cell = floor(G.xy + .5), q = G.xy - cell; float odd = mod(cell.x + cell.y, 2.), big = h21(floor((cell + 1.5) / 3.) + 4.), which = odd < .5 ? 2. : big < .34 ? 0. : big < .67 ? 1. : 3.; float print_ = max(motif(q * 1.04, which, px1 * .8), fill(.482 - max(abs(q.x), abs(q.y)), px1 * .8)) * sea * near_;
+  float dark = smoothstep(.86, .38, v), shallow = smoothstep(.58, .74, v), body = mix(.20, .62, dark) * (1. - .55 * shallow); body = mix(max(body, .40), body, chart); vec3 col = cloth * mix(vec3(1.), OA * 1.32, body * (.86 + .28 * (n2.w - .5)));
+  col = mix(col, mix(cloth, col, .25), print_ * rub * mix(.80, .10, chart) * (1. - veil) * smoothstep(.45, .75, dark)); col = mix(col, mix(LAMA, OA, .55), print_ * rub * mix(.74, .15, chart) * (1. - veil) * smoothstep(.75, .45, dark));
+  if (G.z <= 1e-4 || near_ < 1.) { float far_ = 1. - near_ * sea, y = P.y * 1.05 + (n1.w - .5) * .12, band = floor(y), f = fract(y), x = P.x * 1.4 + .5 * mod(band, 2.); float teeth = fill((zig(x) - f) * .5, .03) * step(1.5, mod(band, 3.)) + fill(abs(f - .5) - .06, .02) * step(mod(band, 3.), .5); col = mix(col, mix(cloth * mix(vec3(1.), OA * 1.3, .34), OA, teeth * .50 * rub), far_ * smoothstep(.0, .5, far_)); } // the sky is the border of the cloth: painted bands
+  float foam = open * smoothstep(.40, .80, log2((luma(k.c.rgb) + .01) / (luma(k.soft) + .01))) * (1. - veil) * (1. - k.light); col = mix(col, cloth * 1.05, foam);
+  if (k.cloud > 0.) { float c = luma(page(mix(k.avg, k.soft, .3))); col = mix(col, mix(LAMA, mix(OA, cloth, .35), smoothstep(.25, .9, c)) * (.9 + .2 * n2.w), k.cloud * .94); }
+  // things: five dyes, painted by hand
+  vec3 b = page(mix(k.avg, k.c.rgb, .25)); float hi = max(b.r, max(b.g, b.b)), lo = min(b.r, min(b.g, b.b)), sat = (hi - lo) / max(hi, .02), t = luma(b) + (n2.w - .5) * .07; vec3 dye_ = mix(LAMA, OA, smoothstep(.12, .18, t)); dye_ = mix(dye_, mix(OA, CLOTH, .42), smoothstep(.40, .46, t)); dye_ = mix(dye_, CLOTH * 1.04, smoothstep(.62, .68, t));
+  float redness = smoothstep(.46, .62, sat) * step(b.g, b.r) * step(b.b, b.r) * smoothstep(.30, .42, b.r) * smoothstep(.62, .52, b.g / max(b.r, .02)), gold = smoothstep(.58, .72, sat) * step(b.b, b.g) * smoothstep(.62, .72, b.g / max(b.r, .02)) * step(b.g, b.r * 1.02) * smoothstep(.55, .70, b.r); dye_ = mix(mix(dye_, AGO, gold), LOA * mix(.72, 1.05, smoothstep(.2, .5, t)), redness); col = mix(col, dye_ * (.93 + .14 * vn(P * vec2(30., 7.))), k.thing);
+  // light: turmeric yellow, the brightest thing on the cloth
+  float glow = aura(k.c.rgb, k.far) * (1. - k.thing); col = mix(col, AGO, smoothstep(.08, .7, glow) * .72 * (1. - veil)); float red = smoothstep(.40, .50, k.rb.x), blue = smoothstep(.12, .26, k.rb.y); vec3 ray = mix(vec3(1., .815, .250), mix(vec3(.80, .17, .09), vec3(.20, .30, .52), blue), max(red, blue)); col = mix(col, ray, k.light);
+  float broken = smoothstep(.12, .42, vn(P * 13.) * .6 + n2.w * .5), key = max(k.line * (1. - k.light * (1. - k.thing)), k.thing * smoothstep(1.0, 1.6, k.crease) * .7) * mix(.80, 1., broken) * (1. - .6 * veil); key = max(key, (1. - k.thing) * smoothstep(2.4, 1.1, max(abs(G.x) - 3.95, abs(G.y) - 4.95)) * smoothstep(.15, .7, k.near) * (1. - smoothstep(.0, .5, k.light)) * .85); return mix(col, LAMA, key);
+}` },
+
+  azulejo: { name: 'Painted tiles from Portugal', page: 'light', wash: '238,243,246', halo: '246,250,252', ink: '#0d1f5c', look: under(.45, { haze: .7 }), set: { body: [1], bloom: [0], crisp: [0], edge: [0] },
+    glsl: PORT + `
+const vec3 GLAZE = vec3(.945, .958, .945), YELLOW = vec3(.965, .725, .180);
+vec3 cobalt(float v) { vec3 c = mix(vec3(.050, .090, .300), vec3(.105, .215, .560), smoothstep(.05, .30, v)); c = mix(c, vec3(.330, .490, .800), smoothstep(.30, .55, v)); c = mix(c, vec3(.700, .800, .920), smoothstep(.55, .78, v)); return mix(c, GLAZE, smoothstep(.78, .93, v)); }
+vec3 style(vec2 uv) {
+  float U = UNIT, veil = uTone.w, S = U * 1.62; vec2 px = uv * uBrush.yz, P = px / U, off = mod(uBrush.yz * .5, S), tile = floor((px - off) / S), in_ = fract((px - off) / S); float h1 = h21(tile + 3.), h2 = h21(tile + 11.), edge = min(min(in_.x, 1. - in_.x), min(in_.y, 1. - in_.y)) * S;
+  vec2 slip = (vec2(h1, h2) - .5) * .030 * U * (1. - veil), uv2 = uv + slip * PX; vec3 G = ground(uv2); vec4 n1 = texture(uNoise, P * .10 + h1), n2 = texture(uNoise, P * .50 + h2); // no two tiles were painted at quite the same height
+  vec2 hand = (n1.xy - .5) * .07 * U + (n2.xy - .5) * .03 * U + slip; Look k = look(uv, hand, max(U * mix(.010, .024, smoothstep(.32, .68, n1.w * .5 + n2.w * .5)), .8)); float open = (1. - k.thing) * (1. - k.cloud);
+  vec3 s = page(mix(mix(k.avg, k.soft, .5), k.far, .35 * open)); float sea = step(1e-4, G.z), chart = inChart(G.xy) * sea, px1 = length(fwidth(G.xy)) + 1e-4, near_ = sea * (1. - smoothstep(.06, .24, px1)), v = luma(s);
+  // the sea: a wash of cobalt, and brush strokes over it that follow the water
+  float w1 = texture(uNoise, G.xy * vec2(.050, .27) + vec2(uBrush.w * .0025, 0.)).w, w2 = texture(uNoise, G.xy * vec2(.16, .85) + vec2(-uBrush.w * .004, .4)).w, stroke = smoothstep(.50, .57, w1) * .5 + smoothstep(.55, .61, w2) * .5; float tone_ = mix(.90, .58, smoothstep(.88, .36, v)) + (n1.w - .5) * .09; tone_ -= stroke * mix(.26, .10, chart) * near_ * open; tone_ = mix(tone_, tone_ + .10, chart);
+  tone_ = mix(.92 - .20 * smoothstep(.9, .3, v) - .10 * smoothstep(.52, .60, n1.w), tone_, sea); vec3 col = cobalt(tone_); float foam = open * smoothstep(.40, .80, log2((luma(k.c.rgb) + .01) / (luma(k.soft) + .01))) * (1. - veil) * (1. - k.light); col = mix(col, GLAZE, foam);
+  if (k.cloud > 0.) { float c = luma(page(mix(k.avg, k.soft, .3))); col = mix(col, cobalt(floor((c * .85 + (n2.w - .5) * .2) * 5. + .5) / 5. + .10), k.cloud * .95); }
+  // things: four strengths of the same blue, with a darker rim where the paint ran together; what is gold or yellow stays yellow
+  vec3 b = page(mix(k.avg, k.c.rgb, .3)); float hi = max(b.r, max(b.g, b.b)), sat = (hi - min(b.r, min(b.g, b.b))) / max(hi, .02), t = luma(b) * 1.04 + (n2.w - .5) * .08, i = floor(t * 4.6), f = t * 4.6 - i; float wash = (i + .35 + .30 * smoothstep(.0, .22, f)) / 4.6; vec3 blue_ = cobalt(clamp(wash + .10, 0., 1.)); float gold = smoothstep(.46, .60, sat) * step(b.b, b.g) * smoothstep(.60, .70, b.g / max(b.r, .02)) * step(b.g, b.r * 1.04) * smoothstep(.50, .66, b.r); col = mix(col, mix(blue_, YELLOW * mix(.72, 1.02, smoothstep(.35, .75, t)), gold), k.thing);
+  float glow = aura(k.c.rgb, k.far) * (1. - k.thing); col = mix(col, YELLOW * vec3(1.02, 1.08, 1.5), smoothstep(.06, .75, glow) * .70 * (1. - veil)); float red = smoothstep(.40, .50, k.rb.x), blue = smoothstep(.12, .26, k.rb.y); vec3 ray = mix(vec3(1., .800, .240), mix(vec3(.80, .22, .14), vec3(.06, .16, .58), blue), max(red, blue)); col = mix(col, ray, k.light);
+  float key = max(k.line * (1. - k.light * (1. - k.thing)), k.thing * smoothstep(.9, 1.5, k.crease) * .7) * mix(.70, 1., smoothstep(.25, .55, n2.w)) * (1. - .6 * veil); key = max(key, (1. - k.thing) * smoothstep(2.4, 1.1, max(abs(G.x) - 3.95, abs(G.y) - 4.95)) * smoothstep(.15, .7, k.near) * (1. - smoothstep(.0, .5, k.light)) * .75); col = mix(col, vec3(.050, .085, .310), key);
+  // the tiles themselves: each a little different, a shine along the upper edge, and grey joints
+  col *= 1. + (h1 - .5) * .055; col = mix(col, vec3(1.), .10 * smoothstep(U * .10, 0., (1. - in_.y) * S) + .05 * smoothstep(.62, .80, texture(uNoise, P * .06 + h2).w)); col *= 1. - .10 * smoothstep(U * .07, 0., in_.y * S); float gap = max(U * .014, .75); return mix(col, vec3(.640, .680, .720), smoothstep(gap + .7, gap - .3, edge) * .80);
+}` },
+});
 }
 
 /* ---------- Six more brushes: comic book, neon, blueprint, pixels, hand tinted film, stained glass ---------- */
@@ -2884,7 +3001,7 @@ const gfx = {
     this.use('down'); let from = this.hdr; for (const t of this.chain) { onto(t); this.set('uPx', [1 / from.w, 1 / from.h]); this.bind('uTex', from.tex, 0); full(); from = t; }
     this.use('up'); gl.enable(gl.BLEND);
     for (let k = this.chain.length - 1; k > 0; k--) { const t = this.chain[k - 1]; gl.blendFuncSeparate(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA, gl.ONE, gl.ZERO); gl.blendColor(0, 0, 0, k === 1 ? .62 : .66); onto(t); this.set('uK', 1); this.set('uPx', [1 / this.chain[k].w, 1 / this.chain[k].h]); this.bind('uTex', this.chain[k].tex, 0); full(); }
-    const wanted = this.styled(v.style || 'toy'), plain = this.styled('toy'), hand = [wanted, 'style:' + (v.style || 'toy') + (this.low ? '' : ':low'), plain, ...Object.keys(this.programs).filter(n => n.startsWith('style:'))].find(n => this.programs[n]?.ok); gl.disable(gl.BLEND); onto(null); this.use(hand); this.bind('uNoise', this.noise, 3); this.set('uBrush', [(v.cell || H / 14), W, H, v.time]);
+    const wanted = this.styled(v.style || 'toy'), plain = this.styled('toy'), hand = [wanted, 'style:' + (v.style || 'toy') + (this.low ? '' : ':low'), plain, ...Object.keys(this.programs).filter(n => n.startsWith('style:'))].find(n => this.programs[n]?.ok); gl.disable(gl.BLEND); onto(null); this.use(hand); this.bind('uNoise', this.noise, 3); this.set('uBrush', [(v.cell || H / 14), W, H, v.time]); this.set('uGround', M4.ground(VP));
     this.bind('uTex', this.hdr.tex, 0); this.bind('uBloom', this.chain[0].tex, 1); this.bind('uSoft', this.chain[Math.min(1, this.chain.length - 1)].tex, 2);
     this.set('uGrade', [...look.tint, look.rich[0]]); this.set('uTone', [look.expose[0] * (v.expose ?? 1), look.bloom[0], look.edge[0], v.blur || 0]); this.set('uFrame4', [v.sharp?.[0] ?? .5, v.sharp?.[1] ?? .5, v.fade ?? 1, look.crisp[0]]); full();
     this.VP = VP; this.eye = eye;
@@ -2935,9 +3052,10 @@ const world = {
   enter(w, seconds = 1.6) { // go somewhere else, or let the weather turn
     const key = [w.place, w.sky, w.weather, w.style].join(); this.w = w; if (this.key === key) return; this.key = key; this.place = PLACES[w.place]; this.air = WEATHERS[w.weather]; this.gale = STORMS[this.air.storm || 'rain'];
     document.documentElement.dataset.page = STYLES[w.style].page || SKIES[w.sky].page || 'dark'; // bright pictures need dark words
+    for (const k of ['wash', 'halo', 'ink']) document.documentElement.style.setProperty('--' + k, STYLES[w.style][k] || ''); // the colours of the page round the picture, for a style that has its own
     const to = lookOf(w); document.documentElement.dataset.sky = luma(to.skyC) * to.expose[0] + luma(to.skyB) * to.expose[0] > .62 ? 'light' : 'dark'; if (!seconds) { this.look = to; this.lookK = 1; this.falls.clear(); for (const f of this.air.falls || []) this.falls.set(f, 1); return; } this.lookFrom = this.look; this.lookTo = to; this.lookK = 0; this.lookFor = seconds;
   },
-  uses(w) { const p = PLACES[w.place]; return [...[...(p.things || []), ...(p.far || [])].map(t => t[0].split(':')[0]), ...['models', 'rocks', 'boats'].flatMap(k => p[k] || []), p.raft || 'raft', p.birds || 'gull', ...(WEATHERS[w.weather].models || [])]; }, // the models of a world
+  uses(w) { const p = PLACES[w.place]; return [...[...(p.things || []), ...(p.far || [])].map(t => t[0].split(':')[0]), ...['models', 'rocks', 'boats'].flatMap(k => p[k] || []), p.raft || 'raft', p.birds || 'gull', ...['lamp', 'hood', 'glassIn', 'buoy'].map(k => p[k]).filter(Boolean), ...(p.crew || []), ...(WEATHERS[w.weather].models || [])]; }, // the models of a world
   needs(w) { return gfx.needs(this.uses(w), w.style); },
   step(dt) { // called every frame
     if (this.lookK < 1) { this.lookK = Math.min(1, this.lookK + dt / this.lookFor); this.look = mixLook(this.lookFrom, this.lookTo, easeInOut(this.lookK)); }
@@ -3667,6 +3785,189 @@ Object.assign(PLACES.skerries, {
   draw(t) { // the other light: two flashes, then a rest
     const [x, y, z] = spotOn(tallPage() ? NEXT_TALL : NEXT, 0, 1.44, 0), u = still.matches ? .3 : t % 7.5, on = Math.max(smooth(0, .12, u) * smooth(.75, .2, u), smooth(1.1, 1.22, u) * smooth(1.9, 1.3, u)), k = (1 - world.look.day[0] * .7) * (tallPage() ? .36 : .85); gfx.spark(x, y, z, 9 * on * k + .01, [1, .84, .55], 1.5 * on); gfx.spark(x, y, z, 3 * on * k + .01, [1, .95, .82], 2.4 * on, 1); },
   sound: { sea: 1.15, wind: 1.2, bed: 'surf', loud: .11, calls: [['gull', .07, 1], ['foghorn', .05, 1], ['splash', .06, 1]] } });
+
+/* Ports of the world: real harbours, each with its own lighthouse, boats, houses and people, and drawn the way people draw there.
+   On top of what other places have: lamp and hood (the lighthouse on the chart, and what shows which way it shines), glassIn (the frame of a mirror that turns),
+   buoy (the lanterns round the chart), crew (a sailor waiting, a sailor cheering) and story (one true line about the port). */
+{
+const looking = (m, { frame, rim = frame, ends, plate, foot = IRON, gloss = .5, crest }) => { // a mirror like the one everywhere else, in a frame of the port's own
+  const T = BEAM + .255, B = BEAM - .255, W = .43; m.paint(foot, { gloss: .4, sheen: .3 }).push().move(0, .13, 0).lathe([[.085, 0], [.055, .035], [.036, .07], [.036, .21]], 12).pop();
+  m.paint(frame, { gloss }); brick(m, 0, T - .034, 0, W * 2 + .04, .070, .086, .016); brick(m, 0, B - .034, 0, W * 2 + .04, .070, .086, .016); m.paint(rim, { gloss }); for (const s of [-1, 1]) brick(m, s * W, B, 0, .066, T - B, .088, .016);
+  m.paint(plate, { gloss: 1, sheen: 1 }); brick(m, 0, B + .02, 0, W * 2 - .05, T - B - .04, .03, .006); m.paint(ends, { gloss: .5 }); for (const s of [-1, 1]) orb(m, s * W, T + .04, 0, .052, { detail: 2 }); crest?.(m, T, B, W); return m;
+};
+const hand = (coat, face_, hat) => up => { const m = person(new Model(), coat, up); m.paint(face_); orb(m, 0, .150, 0, .036); hat(m); return m; };
+const crewOf = (name, make) => { MODELS[name + 'Hand'] = () => make(false); MODELS[name + 'Cheer'] = () => make(true); };
+const spout = (m, hex, out = .13) => m.paint(hex, { gloss: .5 }).push().move(out, BEAM, 0).turn('z', -Math.PI / 2).lathe([[.05, 0], [.088, .1], [.099, .1], [.06, 0]], 18).pop();
+const crescent = (m, { long = .9, wide = .32, deep = .20, up = .30, sharp = 2.4, paint, band, deck = '#c9a06a', stripe }) => { // an open boat whose two ends rise out of the water
+  const S = 16, ring = (t, k, dy = 0) => { const e = Math.sin(Math.PI * clamp(t * .97 + .015)) ** .60, y = deep * .72 + Math.abs(t * 2 - 1) ** sharp * up; return [lerp(-long / 2, long / 2, t) * (1 + .05 * (1 - (1 - Math.abs(k)) ** .8)), dy + y - (1 - Math.abs(k)) ** .75 * deep * e - .01, k * wide / 2 * e]; };
+  m.paint(paint, { gloss: .35 }); skin(m, (t, v) => ring(t, v * 2 - 1), S, 8, (u, v) => [0, -.4, v * 2 - 1]); m.paint(deck); skin(m, (t, v) => { const p = ring(t, v * 2 - 1); return [p[0], Math.max(p[1] + .035, deep * .30), p[2] * .84]; }, S, 6, [0, 1, 0]);
+  m.paint(band, { gloss: .3 }); for (const s of [-1, 1]) m.tube(Array.from({ length: S + 1 }, (_, k) => ring(k / S, s * .99)), .017, 5); if (stripe) { m.paint(stripe, { gloss: .3 }); for (const s of [-1, 1]) m.tube(Array.from({ length: S - 1 }, (_, k) => { const p = ring((k + 1) / S, s * .78); return [p[0], p[1], p[2] + s * .010]; }), .014, 4); } return ring;
+};
+const HAZE = (list, k) => list.map(hex => mixHex(hex, '#a9bccb', k));
+
+/* Tomonoura, on the Inland Sea of Japan */
+const TILE = '#58616f', PLASTER = '#f3ecdc', CEDAR = '#9a6a42', LACQUER = '#a8231c', GRANITE = ['#a9a69c', '#b6b2a6', '#9b988f'], NEEDLES = ['#2f6b4c', '#3a7a55', '#275c42'];
+const pineTop = (m, x, y, z, s, seed = 1) => { // a wind-bent pine: a crooked trunk and flat clouds of needles
+  m.push().move(x, y, z).turn('y', seed * 2.1).size(s); m.paint('#5a4034'); const way = [[0, -.1, 0], [.10, .28, .02], [.02, .56, .05], [.20, .84, 0], [.12, 1.06, -.02]]; for (let k = 0; k < 4; k++) m.rod(way[k], way[k + 1], .075 - k * .014, 6, .062 - k * .014); m.rod(way[2], [-.38, .74, .10], .034, 5, .016); m.rod(way[3], [.58, .90, -.10], .028, 5, .014);
+  for (const [a, b, c, r] of [[.12, 1.12, 0, .36], [-.40, .80, .10, .31], [.56, .95, -.10, .29], [.16, .86, .30, .22], [-.04, .98, -.28, .24]]) { const lump = bumps(seed * 7 + r * 90); m.paint(NEEDLES[(r * 100 | 0) % 3], { flap: .12, gloss: .04 }).push().move(a, b, c).ball(r, r * .34, r * .86, { detail: 1, facets: true, bend: (X, Y, Z) => 1 + lump(X, Y, Z) * .16, shade: (X, Y) => .86 + .5 * Y / r }).pop(); } return m.pop();
+};
+const tiled = (m, w, d, y, h, wall, base) => { // a storehouse: dark boards below, white plaster above, a roof of grey tiles
+  m.paint(base); brick(m, 0, 0, 0, w, y * .48, d, .012); m.paint(wall); brick(m, 0, y * .46, 0, w * .985, y * .56, d * .985, .012); gable(m, w, d, y, h, TILE, wall, { over: .09, thick: .05 });
+  m.paint('#454d5a'); const e = d / 2 + .09; for (const s of [-1, 1]) for (let k = 0; k <= 10; k++) { const x = lerp(-w / 2 - .06, w / 2 + .06, k / 10); m.rod([x, y - h * .09 / (d / 2) + .055, s * e], [x, y + h + .055, 0], .014, 4); } m.paint('#39404c'); m.rod([-w / 2 - .11, y + h + .06, 0], [w / 2 + .11, y + h + .06, 0], .040, 6); return m;
+};
+Object.assign(MODELS, {
+  japanLamp: () => { // the stone lantern at the end of the steps
+    const m = mound(new Model(), [[.50, -.2], [.49, .05], [.40, .10], [0, .11]], 11, GRANITE, { seed: 5, rough: .12, jag: .06 }), o = { rough: 0, jag: 0, even: true }, sq = (r, y0, y1, r1 = r) => mound(m, [[r, y0], [r1, y1], [0, y1]], 4, GRANITE, o);
+    sq(.50, .08, .15); sq(.41, .15, .21); m.paint('#8d8a80'); sq(.30, .21, .45, .235); sq(.335, .45, .485); m.paint('#4a3428'); for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) brick(m, x * .150, .485, z * .150, .034, .235, .034, .004);
+    lit(m, '#ffd48a', 7.5); brick(m, 0, .495, 0, .275, .205, .275, .004); m.paint('#4a3428'); for (let q = 0; q < 4; q++) { m.push().turn('y', q * TAU / 4); brick(m, 0, .585, .142, .29, .012, .012, .001); for (const x of [-.05, .05]) brick(m, x, .49, .142, .010, .215, .012, .001); m.pop(); }
+    m.push().move(0, .715, 0); curl(m, .285, .055, .155, .050, '#4d5866', '#3a3230'); m.paint('#39424f'); for (let q = 0; q < 4; q++) { m.push().turn('y', q * TAU / 4 + TAU / 8); m.rod([.385, .050, 0], [.06, .165, 0], .017, 5); m.pop(); } m.paint(BRASS, { gloss: .6, sheen: .4 }); orb(m, 0, .185, 0, .040, { tall: 1.25 }); return m.pop();
+  },
+  japanHood: () => spout(new Model(), BRASS, .15),
+  japanGlass: () => looking(new Model(), { frame: '#231c22', rim: LACQUER, ends: BRASS, plate: '#ffeccb', foot: '#231c22', gloss: .8, crest: (m, T, B, W) => { m.paint(LACQUER, { gloss: .7 }); brick(m, 0, T + .034, 0, .30, .026, .07, .008); m.paint(BRASS, { gloss: .6, sheen: .4 }); for (const s of [-1, 1]) for (const y of [B - .036, T - .036]) brick(m, s * (W - .012), y, 0, .11, .075, .092, .012); } }),
+  japanRaft: () => { // cedar planks and straw rope
+    const m = new Model(); m.paint('#6d4a30'); for (const z of [-.25, .25]) m.push().move(0, .02, z).rod([-.37, 0, 0], [.37, 0, 0], .06, 9).pop(); for (let k = 0; k < 6; k++) { m.paint(['#c99a68', '#bd8c5a', '#d3a675'][k % 3]); brick(m, -.308 + k * .1232, .062, (hash(k) - .5) * .03, .114, .045, .70, .008); }
+    m.paint('#ecd9a4'); for (const z of [-.25, .25]) for (const d of [-.022, .022]) m.rod([-.375, .115, z + d], [.375, .115, z + d], .017, 5); m.paint('#2b2630', { gloss: .6 }).push().move(0, .1, 0).lathe([[.21, 0], [.21, .03], [.17, .045], [0, .045]], 24).pop(); return m;
+  },
+  japanBuoy: () => { // a paper lantern on a slip of wood
+    const m = new Model(); m.paint('#b98a5a'); brick(m, 0, -.03, 0, .22, .055, .22, .014); m.paint('#2a2226').rod([.085, .02, 0], [.085, .37, 0], .011, 5); m.rod([.085, .37, 0], [-.012, .37, 0], .009, 5); m.push().move(0, .10, 0); m.lathe([[.042, -.015], [.042, .012], [0, .012]], 10); lit(m, '#ff8e55', 3.4).lathe([[.040, .01], [.078, .045], [.092, .095], [.088, .145], [.068, .188], [.040, .215]], 14); m.paint('#2a2226').lathe([[.044, .212], [.044, .236], [0, .238]], 10); for (const y of [.055, .100, .148]) { m.push().move(0, y, 0); hoop(m, .0885, .0042, 14, 3); m.pop(); } return m.pop();
+  },
+  japanRock0: () => { const m = mound(new Model(), [[.43, -.2], [.44, .10], [.37, .32], [.22, .46], [0, .48]], 10, (x, y, z, up, id) => (up > .66 && y > .3 ? any(['#5f8752', '#6f9459'], id) : any(['#767a80', '#868a8e', '#686c74'], id)), { seed: 44, rough: .17, jag: .12 }); return pineTop(m, -.02, .42, 0, .50, 2); },
+  japanRock1: () => { const hue = (x, y, z, up, id) => (up > .72 && y > .3 ? any(['#5f8752', '#6f9459'], id) : any(['#767a80', '#868a8e', '#686c74'], id)), m = mound(new Model().push().move(-.08, 0, -.04), [[.35, -.2], [.36, .16], [.29, .52], [.16, .78], [0, .82]], 9, hue, { seed: 48, rough: .16, jag: .12 }).pop(); return mound(m.push().move(.22, 0, .16), [[.21, -.2], [.21, .1], [.14, .34], [0, .40]], 8, hue, { seed: 51, rough: .16, jag: .1 }).pop(); },
+  japanSkiff: () => { // a small boat worked with one long oar over the stern
+    const m = hull(new Model(), '#b07b4c', { long: .92, wide: .30, side: .115, rise: .15, stern: .74, band: '#7c4f2e', deck: '#d5ab78' }); m.paint('#7c4f2e'); for (const x of [-.22, .02, .20]) brick(m, x, .105, 0, .045, .022, .25, .003); m.rod([.40, .20, 0], [.52, .34, 0], .020, 6, .012); m.paint('#5b3a25').rod([-.26, .20, .02], [-.66, .02, .16], .014, 5); m.rod([-.26, .20, .02], [-.10, .33, -.04], .012, 5); m.paint('#5b3a25').rod([-.38, .12, -.06], [-.38, .42, -.06], .011, 5); return lamp(m, -.38, .45, -.06, .036);
+  },
+  japanTrader: () => { // a coastal trader with its one square sail
+    const m = hull(new Model(), '#8a5a38', { long: .90, wide: .38, side: .16, rise: .14, stern: .86, band: '#e6c48c', deck: '#c99c66' }); m.paint('#5e3b25'); brick(m, -.28, .15, 0, .22, .12, .27, .012); m.paint(TILE); brick(m, -.28, .27, 0, .27, .028, .31, .01); windows(m, [[-.28, .19, .137, .12, .05, 'z'], [-.28, .19, -.137, .12, .05, 'z']]); heel(m); m.paint('#5e3b25').rod([.06, .1, 0], [.06, 1.0, 0], .018, 7); m.rod([.05, .95, -.33], [.05, .95, .33], .013, 5);
+    const S = (u, v) => [.075 + Math.sin(v * Math.PI) * .12, .28 + v * .66, (u - .5) * lerp(.52, .62, v)]; for (const [a, b, c] of [[0, .40, '#fbf3df'], [.40, .60, '#27344f'], [.60, 1, '#fbf3df']]) m.paint(c, { flap: .2 }).sheet((u, v) => S(lerp(a, b, u), v), 3, 6); m.paint('#d8c7a0'); for (const u of [.2, .8]) m.tube(Array.from({ length: 6 }, (_, k) => { const p = S(u, k / 5); return [p[0] + .008, p[1], p[2]]; }), .005, 3); m.pop(); return lamp(m, -.42, .40, 0, .034);
+  },
+  japanQuay: () => { // stone steps down into the water, and two storehouses on top. Looks along +z
+    const m = new Model(); for (let k = 0; k < 6; k++) { m.paint(GRANITE[k % 3]); brick(m, 0, -.2, .62 + (5 - k) * .13, 3.5, .24 + k * .075, .27, .012); } m.paint('#a19c90'); brick(m, 0, -.2, -.25, 3.5, .66, 1.75, .02); m.paint('#8c877c'); for (let k = 0; k < 9; k++) m.rod([-1.75 + k * .4375, .462, -1.12], [-1.75 + k * .4375, .462, .62], .006, 3);
+    m.push().move(-.95, .46, -.42); tiled(m, 1.35, .95, .72, .46, PLASTER, '#3b3330'); windows(m, [[-.3, .42, .474, .16, .14, 'z'], [.3, .42, .474, .16, .14, 'z']]); m.paint('#2c4a78', { flap: .3 }).sheet((u, v) => [(u - .5) * .42, .34 - v * .17, .50 + Math.sin(u * 9) * .008], 6, 2); m.pop();
+    m.push().move(.72, .46, -.52).turn('y', -.05); tiled(m, 1.15, .85, .98, .42, PLASTER, '#4a3b32'); windows(m, [[-.25, .20, .424, .24, .20, 'z'], [.22, .66, .424, .14, .13, 'z'], [-.22, .66, .424, .14, .13, 'z']]); m.pop(); m.paint(CEDAR); for (const [x, z] of [[1.52, .1], [1.40, .34], [1.60, .38]]) m.push().move(x, .46, z).lathe([[.10, 0], [.115, .08], [.10, .17], [0, .17]], 10).pop(); m.paint('#5b3a25').rod([-1.6, .4, .42], [-1.6, 1.02, .42], .022, 5); return lamp(m, -1.6, 1.07, .42, .062);
+  },
+  japanHall: () => { // a small red hall alone on its rock
+    const m = mound(new Model(), [[1.15, -.2], [1.12, .16], [.98, .42], [.72, .54], [0, .56]], 13, (x, y, z, up, id) => (up > .7 && y > .3 ? any(['#6c8f58', '#5f8250'], id) : any(['#7a7d84', '#8a8d92', '#6b6f78'], id)), { seed: 24, rough: .15, jag: .10 }), V = '#c8402a'; m.push().move(.05, .54, -.05); m.paint('#b5b0a4'); brick(m, 0, -.02, 0, .98, .09, .86); m.paint(PLASTER); brick(m, 0, .07, 0, .62, .48, .52);
+    m.paint(V, { gloss: .3 }); for (const x of [-.36, -.12, .12, .36]) for (const z of [-.31, .31]) m.rod([x, .05, z], [x, .58, z], .028, 7); for (const s of [-1, 1]) { brick(m, 0, .50, s * .31, .84, .05, .045); brick(m, 0, .17, s * .40, .94, .035, .035); } lit(m, '#ffd28a', 2.6); for (const s of [-1, 1]) brick(m, 0, .14, s * .262, .20, .30, .008, .001); m.push().move(0, .60, 0); curl(m, .62, .16, .40, .14, TILE, V); m.paint('#39404c').rod([-.20, .42, 0], [.20, .42, 0], .045, 6); m.pop(); m.pop(); pineTop(m, -.78, .42, .22, .85, 3); return pineTop(m, .82, .40, -.30, .72, 5);
+  },
+  japanIsle: () => { const m = mound(new Model(), [[1.30, -.2], [1.28, .14], [1.08, .40], [.70, .58], [0, .64]], 14, (x, y, z, up, id) => (up > .58 && y > .24 ? any(['#5f8752', '#6f9459', '#547a4b'], id) : any(['#7a7d84', '#8a8d92', '#6b6f78'], id)), { seed: 33, rough: .18, jag: .12 }); pineTop(m, -.42, .50, .12, 1.10, 1); pineTop(m, .52, .44, -.28, .92, 4); return pineTop(m, .28, .52, .48, .70, 6); },
+  japanRacks: () => { const m = new Model(); m.paint('#8a6a44'); for (let a = 0; a < 5; a++) for (let b = 0; b < 3; b++) m.rod([(a - 2) * .42, -.4, (b - 1) * .52], [(a - 2) * .42 + (hash(a + b * 5) - .5) * .06, .40, (b - 1) * .52], .017, 4); m.paint('#a4824f'); for (let b = 0; b < 3; b++) m.rod([-.95, .20, (b - 1) * .52], [.95, .20, (b - 1) * .52], .013, 4); m.paint('#3d4a35', { flap: .1 }); for (let b = 0; b < 3; b++) for (let k = 0; k < 7; k++) m.sheet((u, v) => [-.82 + k * .27 + (u - .5) * .16, .20 - v * .12, (b - 1) * .52 + .01], 1, 1); return m; }, // bamboo racks for seaweed
+  japanFar: () => hills(new Model(), [[-.95, .02, .46, .17], [-.42, -.05, .56, .31], [.10, .03, .44, .22], [.56, -.02, .50, .36], [1.05, .04, .42, .15]], HAZE(['#4c7f72', '#578a79', '#437367'], .35), { seed: 7, seg: 13 }),
+  japanFarther: () => hills(new Model(), [[-.80, 0, .60, .24], [-.10, 0, .70, .40], [.62, 0, .58, .28], [1.2, 0, .4, .14]], HAZE(['#5d8794', '#6892a0'], .62), { seed: 15, seg: 13 }),
+  japanKite: () => { const m = new Model(); m.paint('#6b4a34').ball(.13, .045, .05, { detail: 2 }); m.paint('#c9a77c'); orb(m, .125, .012, 0, .036); m.paint('#5a3d2b').sheet((u, v) => [-.10 - u * .14, .0, (v - .5) * (.07 + u * .07)], 1, 2); return wings(m, '#7a563c', '#4a3226', .34, { chord: .15, sweep: .05 }); },
+});
+crewOf('japan', hand('#2f4a78', '#eab78c', m => m.paint('#e8cf96').push().move(0, .168, 0).lathe([[.088, 0], [.050, .030], [0, .052]], 12).pop()));
+Object.assign(SOLID, { japanRock0: .43, japanRock1: .42, japanHall: 1.12, japanIsle: 1.28, japanQuay: 1.55 }); Object.assign(DRIFTS, { japanSkiff: 1, japanTrader: 1 }); Object.assign(SEATS, { japanSkiff: [-.12, 0], japanTrader: [.27, 0] });
+Object.assign(GLOWS, { japanSkiff: [.5, .36, .14, .5], japanTrader: [.5, .36, .14, .5], japanQuay: [.5, .32, .12, 1.0, 1.3], japanHall: [.5, .30, .12, .9, .9] });
+
+/* Apia, Samoa */
+const THATCH = ['#b98a48', '#a97c3e', '#c49755'], DARKER = ['#6b4020', '#5f381b', '#764826'], LAVA = ['#3a3536', '#463f3f', '#2f2b2d'], CORALS = ['#efe6d2', '#e6dbc4', '#f6eedd'], POST = '#7a4e30', LASH = '#e6cd96';
+const fale = (m, rx, rz, floor_, tall, dome, posts) => { // an open house: a stone floor, a ring of posts and a high thatched dome
+  mound(m, [[1, -.2], [1, floor_ * .6], [.96, floor_], [0, floor_]].map(([r, y]) => [r * rx * 1.14, y]), 16, LAVA, { rough: .03, jag: .05, wide: rz / rx, seed: 8 }); m.paint(LASH); m.push().move(0, floor_ + .006, 0).size(1, 1, rz / rx).lathe([[rx * 1.02, 0], [0, .012]], 20).pop(); m.paint(POST, { gloss: .2 });
+  for (let k = 0; k < posts; k++) { const a = TAU * (k + .5) / posts, x = Math.cos(a) * rx * .93, z = Math.sin(a) * rz * .93; m.rod([x, floor_ - .02, z], [x, floor_ + tall + .03, z], rx * .034 + .008, 6); }
+  const eave = floor_ + tall, bow = (u, a) => { const r = Math.cos(u * Math.PI / 2) ** .62 * 1.16; return [Math.cos(a) * r * rx, eave - rx * .05 + Math.sin(u * Math.PI / 2) * dome, Math.sin(a) * r * rz]; }; let id = 900; for (let k = 0; k < 6; k++) for (let s = 0; s < 18; s++) { const a = TAU * s / 18, b = TAU * (s + 1) / 18, A = bow(k / 6, a), B = bow(k / 6, b), D = bow((k + 1) / 6, a), E = bow((k + 1) / 6, b); m.paint('#ffffff', { gloss: .04 }); const out = [Math.cos(a), .6, Math.sin(a)]; face(m, A, B, E, THATCH, id++, out); if (k < 5) face(m, A, E, D, THATCH, id++, out); }
+  m.paint('#5f4322'); skin(m, (u, v) => { const p = bow(0, v * TAU); return [p[0] * lerp(1, .2, u), p[1] + u * dome * .4, p[2] * lerp(1, .2, u)]; }, 2, 18, [0, -1, 0]); m.paint('#8a6433'); for (const u of [.02, .36, .68]) m.tube(Array.from({ length: 18 }, (_, s) => { const p = bow(u, TAU * s / 18); return [p[0] * 1.008, p[1] + .004, p[2] * 1.008]; }), rx * .018 + .004, 4, true); return m;
+};
+const dugout = (m, x0, long, z, wide, paint, bands) => { m.push().move(x0, 0, z); const ring = crescent(m, { long, wide, deep: .17, up: .10, sharp: 3, paint, band: bands, deck: '#d8b078' }); m.pop(); return ring; };
+Object.assign(MODELS, {
+  samoaLamp: () => { // the light stands in a small open house on a platform of stones
+    const m = mound(new Model(), [[.50, -.2], [.50, .04], [.42, .12], [.40, .20], [0, .21]], 13, LAVA, { seed: 9, rough: .07, jag: .08 }); m.paint(CORALS[0]).push().move(0, .205, 0).lathe([[.31, 0], [.30, .018], [0, .02]], 20).pop(); m.push().move(0, .02, 0); const E = .70, R = .30;
+    m.paint(POST, { gloss: .2 }); for (let k = 0; k < 7; k++) { const a = TAU * (k + .5) / 7; m.rod([Math.cos(a) * R * .86, .20, Math.sin(a) * R * .86], [Math.cos(a) * R * .86, E + .02, Math.sin(a) * R * .86], .019, 6); m.paint(LASH); m.push().move(Math.cos(a) * R * .86, E - .045, Math.sin(a) * R * .86); hoop(m, .021, .008, 8, 3); m.pop(); m.paint(POST, { gloss: .2 }); }
+    m.paint('#4a332a').lathe([[.10, .20], [.12, .36], [.17, .44], [.15, .46], [0, .44]], 14); lit(m, '#ffce6a', 8.5).push().move(0, .555, 0).ball(.105, .125, .105, { detail: 2 }).pop(); let id = 40; const bow = (u, a) => { const r = Math.cos(u * Math.PI / 2) ** .62 * R * 1.10; return [Math.cos(a) * r, E - .012 + Math.sin(u * Math.PI / 2) * .235, Math.sin(a) * r]; };
+    for (let k = 0; k < 4; k++) for (let s = 0; s < 14; s++) { const a = TAU * s / 14, b = TAU * (s + 1) / 14, A = bow(k / 4, a), B = bow(k / 4, b), D = bow((k + 1) / 4, a), F = bow((k + 1) / 4, b), out = [Math.cos(a), .6, Math.sin(a)]; m.paint('#ffffff', { gloss: .04 }); face(m, A, B, F, DARKER, id++, out); if (k < 3) face(m, A, F, D, DARKER, id++, out); } m.paint('#7b5729'); for (const u of [.02, .45]) m.tube(Array.from({ length: 16 }, (_, s) => bow(u, TAU * s / 16).map((v, q) => (q === 1 ? v + .003 : v * 1.012))), .011, 4, true); m.paint('#fbeecb'); for (let s = 0; s < 8; s++) m.tube(Array.from({ length: 6 }, (_, k) => bow(k / 5 * .96, TAU * s / 8).map((v, q) => (q === 1 ? v + .004 : v * 1.02))), .012, 4); m.paint(CORALS[2]); orb(m, 0, E + .235, 0, .036); return m.pop();
+  },
+  samoaHood: () => { const m = new Model(); m.paint('#f5e6cc', { gloss: .6 }).push().move(.12, BEAM, 0).turn('z', -Math.PI / 2).lathe([[.035, 0], [.080, .07], [.108, .13], [.096, .13], [.05, .02]], 14).pop(); return m; }, // a big shell
+  samoaGlass: () => looking(new Model(), { frame: '#6d4128', ends: '#fbf4e4', plate: '#fdf6ec', foot: '#4a332a', gloss: .25, crest: (m, T, B, W) => { m.paint(LASH); for (const s of [-1, 1]) for (const y of [B, T]) for (const d of [-.05, 0, .05]) brick(m, s * (W - .085 + d * .6), y - .042, 0, .016, .086, .096, .003); m.paint('#fbf4e4'); for (let k = 0; k < 7; k++) brick(m, (k - 3) * .088, T - .012, 0, .036, .028, .092, .004); } }),
+  samoaRaft: () => { // lashed logs under a woven mat
+    const m = new Model(); for (let k = 0; k < 6; k++) { m.paint(['#c18f5e', '#b3824f', '#cd9c6a'][k % 3]); m.rod([-.31 + k * .124, .045, -.36 + hash(k) * .03], [-.31 + k * .124, .045, .36 - hash(k + 4) * .03], .058, 7); } m.paint(LASH); for (const z of [-.27, .27]) for (let k = 0; k < 6; k++) brick(m, -.31 + k * .124, .088, z, .075, .022, .035, .004); for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { m.paint((a + b) & 1 ? '#f6e6bd' : '#b5713a'); brick(m, (a - 2) * .094, .100, (b - 2) * .094, .092, .014, .092, .001); } return m;
+  },
+  samoaBuoy: () => { // half a coconut with an oil flame
+    const m = new Model(); m.paint('#c9a066'); for (let k = 0; k < 3; k++) { const a = TAU * k / 3; m.rod([Math.cos(a) * -.13, -.005, Math.sin(a) * -.13], [Math.cos(a) * .13, -.005, Math.sin(a) * .13], .020, 5); } m.paint('#54351f', { gloss: .3 }).push().move(0, .02, 0).lathe([[.02, 0], [.075, .025], [.098, .075], [.094, .115], [.080, .112], [0, .085]], 14).pop(); lit(m, '#ffb648', 6.5).push().move(0, .185, 0).ball(.040, .088, .040, { detail: 2, bend: (x, y) => (y > 0 ? 1 - y * .25 : 1) }).pop(); return m;
+  },
+  samoaRock0: () => { const m = mound(new Model(), [[.44, -.2], [.44, .14], [.38, .42], [.27, .62], [0, .64]], 10, LAVA, { seed: 71, rough: .20, jag: .15 }); for (let k = 0; k < 7; k++) { const a = TAU * k / 7 + .3, c = Math.cos(a), n = Math.sin(a); m.paint(['#4f8f45', '#5d9f4d'][k & 1], { flap: .4 }).sheet((u, v) => { const w = .05 * Math.sin(Math.PI * Math.min(1, u * .9 + .1)), q = v * 2 - 1; return [c * u * .32 - n * q * w, .63 + Math.sin(u * 2.3) * .13 - u * u * .14, n * u * .32 + c * q * w]; }, 4, 2); } return m; },
+  samoaRock1: () => { const m = mound(new Model().push().move(-.05, 0, 0), [[.40, -.2], [.41, .10], [.34, .50], [.20, .72], [0, .76]], 9, LAVA, { seed: 75, rough: .19, jag: .15 }).pop(); mound(m.push().move(.24, 0, .14), [[.20, -.2], [.21, .08], [.14, .28], [0, .34]], 8, LAVA, { seed: 79, rough: .2, jag: .12 }).pop(); m.paint('#efe6d2'); for (const [x, z, r] of [[-.32, .28, .05], [.38, -.10, .045], [.05, .42, .04]]) orb(m, x, .06, z, r); return m; },
+  samoaIsle: () => { const m = mound(new Model(), [[1.10, -.2], [1.06, .05], [.84, .13], [.60, .20], [0, .23]], 17, (x, y, z, up, id) => (Math.hypot(x, z) < .62 ? any(['#6d8a48', '#7a9753', '#5f7b3e'], id) : any(CORALS, id)), { seed: 63, rough: .10, jag: .05 }); m.paint(CORALS[2]); for (let k = 0; k < 9; k++) { const a = hash(k + 3) * TAU, r = .98 + hash(k + 40) * .14; orb(m, Math.cos(a) * r, .04, Math.sin(a) * r, .03 + hash(k + 8) * .03); } return m; },
+  samoaPaopao: () => { // a dugout with one float
+    const m = new Model(); dugout(m, 0, .96, -.06, .22, '#a5502c', '#f4e2ba'); m.paint('#8c5e36'); for (const x of [-.18, .18]) m.tube([[x, .16, -.15], [x, .19, .06], [x, .15, .22], [x, .055, .31]], .014, 5); m.paint('#e9cf9c'); m.push().move(0, .04, .31).ball(.34, .036, .036, { detail: 2 }).pop(); m.paint('#f4e2ba'); for (let k = 0; k < 5; k++) brick(m, -.26 + k * .13, .145, -.06, .030, .018, .15, .003); m.paint('#6d4128').rod([-.12, .18, -.12], [.16, .10, -.36], .012, 5); m.push().move(.21, .085, -.40).turn('y', .7).ball(.085, .012, .040, { detail: 1 }).pop(); return m;
+  },
+  samoaAlia: () => { // two hulls of different length, a deck between them and one three-cornered sail
+    const m = new Model(); dugout(m, 0, 1.02, -.13, .17, '#7d3a22', '#f4e2ba'); dugout(m, -.05, .78, .20, .15, '#7d3a22', '#f4e2ba'); m.paint('#d9b27a'); for (let k = 0; k < 6; k++) brick(m, -.24 + k * .078, .150, .03, .068, .022, .44, .004); m.paint('#b98f4a'); skin(m, (u, v) => [lerp(-.27, -.08, u), .17 + Math.sin(v * Math.PI) * .13, .03 + Math.cos(v * Math.PI) * .11], 2, 7, (u, v) => [0, Math.sin(v * Math.PI), Math.cos(v * Math.PI)]);
+    m.paint(POST).rod([.10, .15, -.02], [.06, .74, .10], .015, 6); const A = [.40, .20, -.10], top = [.02, .98, .30], end = [-.52, .44, .16], S = (u, v) => { const p = vec.add(vec.mul(top, v), vec.mul(end, 1 - v)), q = vec.add(A, vec.mul(vec.sub(p, A), u)); return [q[0], q[1] + .02, q[2] - Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * .10]; };
+    m.paint('#ecd7a2', { flap: .15 }).sheet(S, 6, 6); m.paint('#8c3a1f'); for (const v of [0, 1]) m.tube(Array.from({ length: 6 }, (_, k) => S(k / 5 * 1.02, v)), .014, 5); for (const s of [.006, -.006]) for (const u of [.42, .62, .82]) m.tube(Array.from({ length: 6 }, (_, k) => { const p = S(u, k / 5); return [p[0], p[1] + Math.abs(s), p[2] + s]; }), .011, 3); return m;
+  },
+  samoaHouse: () => fale(new Model(), 1.0, .78, .30, .62, .86, 12),
+  samoaHouseSmall: () => fale(new Model(), .62, .52, .20, .46, .54, 9),
+  samoaLongboat: () => { // a racing boat with rows of oars
+    const m = new Model(); crescent(m, { long: 3.3, wide: .40, deep: .22, up: .16, sharp: 5, paint: '#b8361f', band: '#fbf0d6', deck: '#d8b078' }); const row = hand('#b8361f', '#8a5636', q => { q.paint('#2a1c16'); orb(q, 0, .172, 0, .034, { tall: .7 }); }); for (let k = 0; k < 9; k++) for (const s of [-1, 1]) { const x = -1.2 + k * .29; m.paint('#f0d9a4').rod([x, .20, s * .10], [x + .10, .03, s * .72], .010, 4); m.paint('#8a5636'); orb(m, x, .305, s * .085, .040); m.paint(s > 0 ? '#fbf0d6' : '#f0d9a4').push().move(x, .15, s * .085).lathe([[.055, 0], [.046, .11], [0, .12]], 8).pop(); } return m;
+  },
+  samoaBlowhole: () => mound(mound(new Model(), [[1.05, -.2], [1.05, .08], [.90, .20], [.30, .24], [.12, .10], [0, .06]], 15, LAVA, { seed: 82, rough: .16, jag: .14 }).push().move(.78, 0, -.52), [[.42, -.2], [.42, .16], [.28, .42], [0, .5]], 9, LAVA, { seed: 86, rough: .2, jag: .12 }).pop(),
+  samoaPeak: () => { const G_ = ['#3f7d47', '#4b8d50', '#356e40'], m = mound(new Model(), [[1.0, -.04], [.84, .14], [.60, .34], [.38, .52], [.20, .62], [0, .60]], 17, G_, { seed: 21, rough: .15, jag: .09 }); return mound(m.push().move(.82, 0, .12), [[.62, -.04], [.48, .12], [.26, .28], [0, .34]], 13, G_, { seed: 26, rough: .16, jag: .1 }).pop(); },
+  samoaTern: () => { const m = new Model(); m.paint('#fffaf0').ball(.11, .038, .04, { detail: 2 }); m.paint('#241a18'); orb(m, .115, .012, 0, .020); m.rod([.12, .01, 0], [.18, .0, 0], .009, 5, .002); m.paint('#fffaf0').sheet((u, v) => [-.08 - u * .17, .0, (v - .5) * (.03 + u * .09)], 1, 2); return wings(m, '#fffaf0', '#f3ead8', .32, { chord: .10, sweep: .09, tip: .3 }); },
+});
+crewOf('samoa', hand('#c23a22', '#8f5b3a', m => { m.paint('#2a1c16'); orb(m, 0, .172, 0, .036, { tall: .62 }); m.paint('#fbf0d6'); m.push().move(0, .178, 0); hoop(m, .034, .008, 10, 4); m.pop(); }));
+Object.assign(SOLID, { samoaRock0: .44, samoaRock1: .43, samoaIsle: 1.08, samoaHouse: 1.12, samoaHouseSmall: .70, samoaBlowhole: 1.1 }); Object.assign(DRIFTS, { samoaPaopao: 1, samoaAlia: 1, samoaLongboat: 1 }); Object.assign(SEATS, { samoaPaopao: [0, -.06], samoaAlia: [.22, .02] }); Object.assign(GLOWS, { samoaHouse: [.5, .32, .10, 1.0, .1] });
+
+/* Cascais, Portugal */
+const LIME = '#fbf7ec', TERRA = '#c8683e', BLUES = '#2c55a8', SANDY = ['#d9c08e', '#cdb27e', '#e4cf9f'];
+const facade = (m, x, w, tall, tint, k) => { // a narrow house front, half of it covered in tiles
+  m.push().move(x, 0, 0); m.paint(LIME); brick(m, 0, 0, 0, w, tall, .72, .012); m.paint(tint, { gloss: .5 }); brick(m, 0, .02, .358, w * .95, tall * .96, .02, .002); m.paint('#e9eef6', { gloss: .5 }); for (let a = 0; a < 4; a++) for (let b = 0; b < Math.round(tall * 5); b++) if ((a + b + k) & 1) brick(m, (a - 1.5) * w * .235, .04 + b * .19, .369, w * .10, .085, .006, .001);
+  gable(m, w, .72, tall, .22, TERRA, LIME, { over: .05, thick: .035 }); m.paint('#a94f2c'); for (const s of [-1, 1]) for (let q = 0; q <= 5; q++) { const X = lerp(-w / 2 - .02, w / 2 + .02, q / 5); m.rod([X, tall - .015, s * .40], [X, tall + .245, 0], .012, 4); } m.paint(LIME); for (const q of [0, 1]) if (tall > .8 + q * .42) for (const s of [-1, 1]) brick(m, s * w * .24, .52 + q * .42, .366, w * .24, .27, .022, .003); windows(m, [0, 1].flatMap(q => (tall > .8 + q * .42 ? [-1, 1].map(s => [s * w * .24, .545 + q * .42, .378, w * .16, .22, 'z']) : []))); m.paint('#1f3f86'); brick(m, 0, .02, .37, w * .24, .36, .02, .003); return m.pop();
+};
+Object.assign(MODELS, {
+  portugalLamp: () => { // a square white tower with blue bands and a red lantern
+    const m = mound(new Model(), [[.50, -.2], [.50, .05], [.43, .12], [0, .13]], 11, SANDY, { seed: 6, rough: .12, jag: .08 }); m.paint(LIME, { gloss: .5 }); brick(m, 0, .10, 0, .40, .09, .40, .01); const w = [.310, .302, .294, .286, .278]; w.forEach((d, k) => { m.paint(k & 1 ? BLUES : LIME, { gloss: .6 }); brick(m, 0, .185 + k * .052, 0, d, .054, d, .004); });
+    m.paint(LIME, { gloss: .4 }); brick(m, 0, .445, 0, .40, .034, .40, .006); m.paint(BLUES, { gloss: .5 }); for (const s of [-1, 1]) { brick(m, s * .188, .479, 0, .014, .050, .39, .003); brick(m, 0, .479, s * .188, .39, .050, .014, .003); } lit(m, '#ffdc7a', 9).push().move(0, .59, 0).ball(.095, .115, .095, { detail: 2 }).pop(); m.paint('#b3261e', { gloss: .5 }); m.push().move(0, .479, 0).lathe([[.140, 0], [.140, .030], [.115, .032]], 16).pop(); for (let k = 0; k < 6; k++) { const a = TAU * (k + .5) / 6; m.rod([Math.cos(a) * .130, .48, Math.sin(a) * .130], [Math.cos(a) * .130, .71, Math.sin(a) * .130], .011, 5); }
+    m.paint('#c9302a', { gloss: .5 }).lathe([[.10, .698], [.172, .700], [.176, .718], [.125, .790], [.040, .838], [0, .842]], 24); m.paint('#ffcf4a', { gloss: .6 }); orb(m, 0, .862, 0, .030); return m;
+  },
+  portugalHood: () => spout(new Model(), '#f2c230'),
+  portugalGlass: () => looking(new Model(), { frame: '#f0b92c', ends: '#ffd65a', plate: '#e8f3fb', foot: '#2c55a8', gloss: .7, crest: (m, T, B, W) => { m.paint('#f0b92c', { gloss: .7, sheen: .3 }); for (const s of [-1, 1]) { m.tube(Array.from({ length: 9 }, (_, k) => { const a = k / 8 * Math.PI * 1.35; return [s * (.045 + .075 * (1 - Math.cos(a)) * .9), T + .035 + .062 * Math.sin(a), 0]; }), .017, 5); } orb(m, 0, T + .070, 0, .044, { tall: 1.3 }); } }), // gilded, like the frames in the churches
+  portugalRaft: () => { const m = new Model(); m.paint('#8d6a42'); for (const z of [-.25, .25]) m.push().move(0, .02, z).rod([-.37, 0, 0], [.37, 0, 0], .06, 9).pop(); for (let k = 0; k < 5; k++) { m.paint(k & 1 ? '#f7f1e2' : '#3f6cbf'); brick(m, -.296 + k * .148, .062, 0, .140, .045, .70, .008); } m.paint('#c99a5e'); for (const x of [-.34, .34]) for (const z of [-.33, 0, .33]) m.push().move(x, .10, z).lathe([[.045, 0], [.045, .035], [0, .036]], 8).pop(); m.paint('#1f3f86', { gloss: .6 }).push().move(0, .1, 0).lathe([[.20, 0], [.20, .03], [.16, .045], [0, .045]], 24).pop(); return m; },
+  portugalBuoy: () => { // a cork float with a tin lantern
+    const m = new Model(); m.paint('#c99a5e').lathe([[0, -.06], [.115, -.05], [.120, .035], [.100, .050], [0, .052]], 12); m.paint('#23407f', { gloss: .4 }).lathe([[.060, .05], [.060, .072], [0, .074]], 8); for (let k = 0; k < 4; k++) { const a = TAU * (k + .5) / 4; m.rod([Math.cos(a) * .052, .07, Math.sin(a) * .052], [Math.cos(a) * .052, .225, Math.sin(a) * .052], .007, 4); } lit(m, '#ffd05a', 6.5).push().move(0, .150, 0).ball(.043, .062, .043, { detail: 1 }).pop(); m.paint('#23407f', { gloss: .4 }).lathe([[.075, .222], [.034, .285], [0, .295]], 8); m.push().move(0, .315, 0).turn('x', Math.PI / 2); hoop(m, .026, .006, 10, 4); return m.pop();
+  },
+  portugalRock0: () => mound(new Model(), [[.42, -.2], [.43, .12], [.38, .40], [.35, .64], [.26, .74], [0, .75]], 10, (x, y, z, up, id) => (y > .66 ? any(['#efe0b8', '#e6d3a4'], id) : (y * 9 | 0) & 1 ? any(SANDY, id) : any(['#c2a26c', '#b59460'], id)), { seed: 91, rough: .12, jag: .10 }),
+  portugalRock1: () => { const hue = (x, y, z, up, id) => ((y * 9 | 0) & 1 ? any(SANDY, id) : any(['#c2a26c', '#b59460'], id)), m = mound(new Model().push().move(-.10, 0, -.05), [[.32, -.2], [.33, .14], [.27, .54], [.23, .80], [0, .84]], 9, hue, { seed: 95, rough: .13, jag: .1 }).pop(); return mound(m.push().move(.22, 0, .14), [[.22, -.2], [.22, .10], [.17, .36], [0, .40]], 8, hue, { seed: 98, rough: .14, jag: .1 }).pop(); },
+  portugalBeachBoat: () => { // an open boat with high ends and an eye on each side of the bow
+    const m = new Model(), ring = crescent(m, { long: .92, wide: .34, deep: .20, up: .27, paint: '#2f62b8', band: '#ffd24a', stripe: '#fdf6e6' }); for (const s of [-1, 1]) { const p = ring(.84, s * .80); m.paint('#fffaf0', { gloss: .5 }); orb(m, p[0], p[1] - .012, p[2] + s * .012, .040, { wide: .5 }); m.paint('#14244e', { gloss: .6 }); orb(m, p[0] + .008, p[1] - .012, p[2] + s * .028, .020, { wide: .6 }); } m.paint('#f4e2ba'); for (const x of [-.18, .06]) brick(m, x, .115, 0, .05, .02, .26, .003); m.paint('#d8b078'); for (const s of [-1, 1]) { m.rod([-.02, .17, s * .10], [.10, .06, s * .46], .011, 5); m.push().move(.125, .045, s * .53).ball(.05, .010, .075, { detail: 1 }).pop(); } return m;
+  },
+  portugalLateen: () => { // a fishing boat under one slanting sail
+    const m = hull(new Model(), '#fdf6e6', { long: .82, wide: .33, side: .14, rise: .13, stern: .66, band: '#2f62b8', deck: '#d8b078' }); heel(m); m.paint('#7a5534').rod([.08, .1, 0], [.05, .74, 0], .016, 7); const a = [.42, .30, 0], b = [-.24, 1.06, 0], c = [-.34, .24, .10], S = (u, v) => { const p = vec.add(vec.mul(a, 1 - u), vec.mul(b, u)), q = vec.add(p, vec.mul(vec.sub(c, p), v)); return [q[0], q[1], q[2] + Math.sin(v * 2.6) * Math.sin(u * Math.PI) * .11]; }; for (const [p, q, hue] of [[0, .62, '#fff8e8'], [.62, .80, '#2f62b8'], [.80, 1, '#fff8e8']]) m.paint(hue, { flap: .2 }).sheet((u, v) => S(u, lerp(p, q, v)), 6, 3); m.paint('#7a5534').rod(a, b, .012, 5); m.pop(); return lamp(m, -.36, .36, 0, .032);
+  },
+  portugalFort: () => { // the lighthouse of Santa Marta in its little fort
+    const m = mound(new Model(), [[1.75, -.2], [1.75, .16], [1.60, .34], [0, .36]], 15, SANDY, { seed: 14, rough: .12, jag: .08, wide: .82 }), W = '#f1e6cb'; m.push().move(0, .30, 0); m.paint(W); const P = [[-1.2, .72], [1.2, .72], [1.2, -.72], [-1.2, -.72]]; P.forEach((p, k) => { const q = P[(k + 1) % 4], L = Math.hypot(q[0] - p[0], q[1] - p[1]); at(m, (p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, -Math.atan2(q[1] - p[1], q[0] - p[0])); m.paint(W); brick(m, 0, 0, 0, L, .44, .13, .012); for (let j = 0; j < L / .24; j++) if (j & 1) brick(m, -L / 2 + (j + .5) * .24, .44, 0, .17, .10, .13, .008); m.pop(); }); m.paint('#cbb68a'); brick(m, 0, .02, 0, 2.3, .06, 1.36); for (const [x, z] of [P[0], P[1]]) { m.paint(W).push().move(x, 0, z).lathe([[.17, 0], [.17, .58], [.20, .60], [.20, .64], [0, .80]], 12).pop(); }
+    m.push().move(.42, .06, -.10); for (let k = 0; k < 9; k++) { m.paint(k & 1 ? BLUES : LIME, { gloss: .6 }); brick(m, 0, k * .22, 0, .60 - k * .008, .222, .60 - k * .008, .006); } m.paint(LIME); brick(m, 0, 1.98, 0, .76, .06, .76, .01); m.paint('#b3261e', { gloss: .4 }); for (const s of [-1, 1]) { brick(m, s * .36, 2.04, 0, .02, .12, .74, .003); brick(m, 0, 2.04, s * .36, .74, .12, .02, .003); } lit(m, '#ffdc7a', 5).push().move(0, 2.06, 0).lathe([[.17, 0], [.17, .34]], 12).pop(); m.paint('#b3261e', { gloss: .5 }); for (let k = 0; k < 6; k++) { const a = TAU * k / 6; m.rod([Math.cos(a) * .19, 2.04, Math.sin(a) * .19], [Math.cos(a) * .19, 2.42, Math.sin(a) * .19], .015, 4); } m.lathe([[.15, 2.40], [.25, 2.41], [.19, 2.52], [.05, 2.62], [0, 2.63]], 16); windows(m, [[0, .70, .30, .12, .20, 'z'], [0, 1.36, .295, .12, .20, 'z']]); m.pop();
+    m.push().move(-.62, .06, -.12); m.paint(LIME); brick(m, 0, 0, 0, .78, .46, .60); gable(m, .78, .60, .46, .20, TERRA, LIME, { over: .05 }); windows(m, [[-.18, .16, .302, .12, .16, 'z'], [.18, .16, .302, .12, .16, 'z']]); m.pop(); return m.pop();
+  },
+  portugalRow: () => { // five houses on a quay. Looks along +z
+    const m = new Model(); m.paint('#cbb68a'); brick(m, 0, -.2, .18, 3.5, .52, 1.55, .02); m.paint('#b59d6e'); for (let k = 0; k < 8; k++) brick(m, -1.53 + k * .4375, -.1, .965, .40, .36, .02, .004); m.push().move(0, .32, -.15); [['#3f6cbf', .66, 1.26], ['#f2c230', .58, 1.02], ['#2c55a8', .70, 1.46], ['#8fb4dd', .60, 1.10], ['#3f6cbf', .62, 1.32]].reduce((x, [tint, w, tall], k) => { facade(m, x + w / 2, w * .98, tall, tint, k); return x + w; }, -1.58); m.pop();
+    m.paint('#23407f'); for (const x of [-1.1, .1, 1.3]) { m.rod([x, .30, .74], [x, .86, .74], .016, 5); } for (const x of [-1.1, .1, 1.3]) lamp(m, x, .90, .74, .046); return m;
+  },
+  portugalArch: () => { // a sea arch in yellow rock
+    const m = new Model(), hue = (x, y, z, up, id) => (up > .7 ? any(['#a9b56a', '#98a75c'], id) : (y * 7 | 0) & 1 ? any(SANDY, id) : any(['#c2a26c', '#b59460'], id)); for (const [x, z, r, h, s] of [[-.78, 0, .50, 1.02, 3], [.74, .06, .42, .98, 7]]) mound(m.push().move(x, 0, z), [[r, -.2], [r * .96, .2], [r * .82, h * .6], [r * .95, h], [0, h + .02]], 10, hue, { seed: s, rough: .14, jag: .12 }).pop(); return mound(m.push().move(-.02, .86, .02), [[1.02, 0], [1.16, .14], [1.06, .32], [0, .38]], 13, hue, { seed: 12, rough: .12, jag: .1, wide: .46 }).pop();
+  },
+  portugalHills: () => { const m = hills(new Model(), [[-.9, 0, .55, .20], [-.3, 0, .60, .33], [.30, 0, .52, .42], [.85, 0, .52, .24], [1.3, 0, .36, .12]], ['#7d9a63', '#8ba56c', '#6f8c59'], { seed: 9, seg: 13 }); m.paint('#f0c64a'); brick(m, .30, .40, 0, .10, .07, .07, .002); m.paint('#c9513a'); brick(m, .235, .40, .01, .035, .11, .035, .002); m.paint(LIME); for (let k = 0; k < 22; k++) { const x = -.95 + hash(k + 7) * 1.7; brick(m, x, .02 + hash(k + 30) * .06, .32 + hash(k + 50) * .05, .035, .035, .03, .001); } return m; },
+});
+crewOf('portugal', hand('#2f62b8', '#dfa67c', m => { m.paint('#1f2f5c').push().move(0, .164, 0).lathe([[.040, 0], [.040, .018], [.022, .046], [0, .050]], 10).pop(); m.paint('#1f2f5c'); orb(m, -.034, .188, .022, .016); }));
+Object.assign(SOLID, { portugalRock0: .43, portugalRock1: .42, portugalFort: 1.75, portugalRow: 1.5, portugalArch: 1.05 }); Object.assign(DRIFTS, { portugalBeachBoat: 1, portugalLateen: 1 }); Object.assign(SEATS, { portugalBeachBoat: [-.05, 0], portugalLateen: [-.20, .03] }); Object.assign(GLOWS, { portugalLateen: [.5, .36, .14, .5], portugalRow: [.5, .34, .12, .9, 1.4], portugalFort: [.5, .34, .12, 1.0, .9] });
+
+Object.assign(PLACES, {
+  tomonoura: { name: 'Tomonoura, Japan', story: 'A stone lantern has stood by this harbor since 1859', lamp: 'japanLamp', hood: 'japanHood', glassIn: 'japanGlass', buoy: 'japanBuoy', crew: ['japanHand', 'japanCheer'], look: { pale: [.50, .95, 1.10], fog: [.70, .92, 1.10] }, raft: 'japanRaft', rocks: ['japanRock0', 'japanRock1'], boats: ['japanSkiff', 'japanTrader'], birds: 'japanKite',
+    get view() { return tallPage() ? { yaw: -.55, up: 2.2 } : { yaw: -.12 }; },
+    get far() { return horizon([['japanFarther', -6, -86, 0, 19], ['japanFarther', 34, -82, .1, 16], ['japanFar', -27, -58, .2, 11], ['japanFar', 17, -62, -.1, 9], ['japanFar', 44, -52, -.3, 10]], [['japanFarther', 30, -62, -.5, 17], ['japanFar', 20, -48, -.4, 9], ['japanFar', 46, -40, -.7, 9]], [['japanFarther', 0, -84, 0, 19], ['japanFar', -30, -58, .2, 11], ['japanFar', 24, -60, -.2, 10]]); },
+    things: [['japanQuay', -8.1, -2.4, 1.32, 1.25], ['japanSkiff', -6.0, 1.5, 1.2, 1.35], ['japanSkiff', -6.6, 2.6, .9, 1.25], ['japanHall', 1.9, -8.6, .1, 1.05], ['japanIsle', 7.9, -4.6, .5, 1.15], ['japanIsle', -5.6, -8.4, 2.1, .85], ['japanTrader', 6.9, .5, -.7, 1.75], ['japanRacks', 7.6, 4.2, .25, 1.25], ['japanRock0', -6.6, 5.4, 1, 1.2], ['japanRock1', 5.4, -7.2, 2, 1.1], ['japanRock0', 1.6, 6.9, .4, 1.1], ['japanSkiff', -2.3, 6.8, .3, 1.2]],
+    sound: { sea: .6, wind: .5, bed: 'surf', loud: .06, calls: [['bell', .05, .7], ['splash', .06, 1], ['creak', .05, .8]] } },
+  apia: { name: 'Apia, Samoa', story: 'Drawn like siapo, bark cloth printed from a carved board', lamp: 'samoaLamp', hood: 'samoaHood', glassIn: 'samoaGlass', buoy: 'samoaBuoy', crew: ['samoaHand', 'samoaCheer'], raft: 'samoaRaft', rocks: ['samoaRock0', 'samoaRock1'], boats: ['samoaPaopao', 'samoaAlia'], birds: 'samoaTern',
+    look: { deep: [.8, 1.1, 1.0], pale: [.9, 1.2, 1.05] }, get view() { return { yaw: tallPage() ? .5 : .10 }; },
+    get far() { return horizon([['samoaPeak', 16, -64, 0, 17], ['samoaPeak', -30, -70, 1.6, 14], ['samoaPeak', 48, -62, 2.4, 11]], [['samoaPeak', -26, -50, 0, 14], ['samoaPeak', -46, -42, 1.4, 10]], [['samoaPeak', 20, -64, 0, 17], ['samoaPeak', -34, -66, 1.6, 13]]); },
+    things: [['samoaIsle', -8.7, -2.2, .5, 1.75], ['samoaHouse', -8.3, -1.9, .4, 1.12, .28], ['tropicsPalm', -9.9, -3.5, 2.4, 1.35, .22], ['tropicsPalm', -7.3, -3.9, .5, 1.15, .18], ['samoaIsle', 1.7, -8.9, 1.2, 1.35], ['samoaHouseSmall', 1.4, -8.8, 0, 1.15, .24], ['tropicsPalm', 2.8, -9.1, .2, 1.1, .2], ['tropicsPalm', .5, -9.4, 2.8, 1.25, .18], ['samoaLongboat', 7.3, -.6, 1.35, 1.12], ['samoaBlowhole', 7.8, -5.3, .3, 1.15], ['samoaIsle', 8.6, 4.4, 2, 1.15], ['tropicsPalm', 8.4, 4.3, 2.9, 1.25, .28], ['tropicsPalm', 9.2, 4.8, .8, 1.0, .24], ['samoaPaopao', -6.0, 2.7, .6, 1.4], ['samoaRock1', -7.0, 5.0, 1, 1.15], ['samoaPaopao', 1.3, 6.8, .15, 1.3], ['samoaRock0', -2.6, 6.9, 2, 1.05]], models: ['samoaPaopao'],
+    draw(t) { if (still.matches) return; const u = t % 5.5; if (u < .9 && Math.random() < .75) { const a = Math.random() * TAU; world.bit({ x: 7.8, y: .2, z: -5.3, vx: Math.cos(a) * .30, vz: Math.sin(a) * .30, vy: 3.2 + Math.random() * 1.6, fall: 4.8, life: 1.3, size: .06 + Math.random() * .05, colour: world.spray(2.2), strength: .9, kind: 3 }); } },
+    sound: { sea: 1, wind: .6, bed: 'surf', loud: .13, calls: [['splash', .07, 1], ['cicada', .04, 1]] } },
+  cascais: { name: 'Cascais, Portugal', story: 'The lighthouse here really is covered in tiles', lamp: 'portugalLamp', hood: 'portugalHood', glassIn: 'portugalGlass', buoy: 'portugalBuoy', crew: ['portugalHand', 'portugalCheer'], raft: 'portugalRaft', rocks: ['portugalRock0', 'portugalRock1'], boats: ['portugalBeachBoat', 'portugalLateen'], birds: 'gull',
+    get view() { return tallPage() ? { yaw: -.62, up: 1.4 } : { yaw: .08 }; },
+    get far() { return horizon([['portugalHills', -22, -66, .1, 17], ['portugalHills', 26, -74, -.1, 14]], [['portugalHills', 34, -54, -.5, 15]], [['portugalHills', -20, -68, .1, 17], ['portugalHills', 30, -72, -.2, 13]]); },
+    things: [['portugalRow', -8.3, -2.2, 1.28, 1.3], ['portugalFort', 8.3, -4.4, -.45, 1.12], ['portugalBeachBoat', -6.0, 1.9, .8, 1.5], ['portugalBeachBoat', -6.7, 3.0, .6, 1.4], ['portugalArch', 1.8, -8.7, .12, 1.15], ['portugalLateen', 6.7, 1.0, -.7, 1.7], ['portugalLateen', -3.6, -7.4, .5, 1.3], ['portugalRock0', 6.4, 4.6, 1, 1.25], ['portugalRock1', 7.5, 5.3, 2, 1.35], ['portugalRock1', -6.6, 5.7, .5, 1.2], ['portugalBeachBoat', 1.5, 6.8, .2, 1.3], ['portugalRock0', -2.4, 7.0, 2, 1.0]],
+    sound: { sea: 1.1, wind: .8, bed: 'surf', loud: .11, calls: [['gull', .08, 1], ['bell', .05, .8], ['splash', .05, 1]] } },
+});
+}
 }
 
 /* ---------- More places: fire mountain, the red arches, the drowned city, the sea castle and the ship graveyard. ---------- */
@@ -5067,6 +5368,12 @@ const WORLDS = {
   'three-errands-at-once': ['stars', 'eclipse', 'meteors', 'toy', ['orbit', { lead: ['choir'] }]],
   'the-last-light': ['storm', 'bottle', 'thunder', 'toy', ['last', { lead: ['brass'], pace: 1.05 }]],
 };
+/* Ports of the world: three to try, each on the chart of a level from the story. at: that level */
+const PORTS = [
+  { id: 'port-tomonoura', at: 'narrow-channel', name: 'The stone lantern', land: 'japan', art: 'Woodblock print', world: ['tomonoura', 'dawn', 'clear', 'ukiyo', 'setouchi'] },
+  { id: 'port-apia', at: 'both-sides-of-the-stone', name: 'The house of light', land: 'samoa', art: 'Painted bark cloth', world: ['apia', 'noon', 'clear', 'siapo', 'lagi'] },
+  { id: 'port-cascais', at: 'three-in-a-line', name: 'The tiled tower', land: 'portugal', art: 'Blue and white tiles', world: ['cascais', 'gold', 'clear', 'azulejo', 'saudade'] },
+].map(({ at, ...port }, n) => ({ ...LEVELS.find(l => l.id === at), ...port, n }));
 const asWorld = ([place, sky, weather, style, tune]) => ({ place, sky, weather, style, tune });
 const chapterWorld = c => asWorld(CHAPTER_WORLDS[CHAPTERS[c].id]);
 function borrowed(at, seed) { // for tonight's storm and the long watch: the world of one of the levels with the same tricks
@@ -5235,7 +5542,7 @@ const stage = {
       const [x, z] = spot(i), y0 = under(i), hot = this.warm[i], pick = this.hover === i || this.focus === i ? 1 : 0;
       if (p.type === 'rock') gfx.put(this.stones[Math.floor(hash(i) * this.stones.length)], x, y0, z, { yaw: hash(i + 5) * TAU, size: .92 + hash(i + 9) * .14 });
       else if (p.type === 'light') {
-        const yaw = this.shown(i), f = p.turns ? world.afloat(x, z, 0, .32) : null, y = y0 + (f ? f.y : 0); if (p.turns) { gfx.put('cradle', x, y, z, { pitch: f.pitch * .4, roll: f.roll * .4, pick }); gfx.put('gearLamp', x, y0 + f.y * .4, z, { yaw, glow: this.power, pick }); this.marks(i, x, y, z, pick, p); } else { gfx.put('beacon', x, y0, z, { glow: this.power }); gfx.put('hood', x, y0, z, { yaw }); }
+        const yaw = this.shown(i), f = p.turns ? world.afloat(x, z, 0, .32) : null, y = y0 + (f ? f.y : 0); if (p.turns) { gfx.put('cradle', x, y, z, { pitch: f.pitch * .4, roll: f.roll * .4, pick }); gfx.put('gearLamp', x, y0 + f.y * .4, z, { yaw, glow: this.power, pick }); this.marks(i, x, y, z, pick, p); } else { gfx.put(this.home.lamp || 'beacon', x, y0, z, { glow: this.power }); gfx.put(this.home.hood || 'hood', x, y0, z, { yaw }); }
         gfx.spark(x, BEAM + y0, z, .95, [1, .82, .46], 1.1 * this.power); gfx.pool(x, z, x, z, [.95 * this.power, .72 * this.power, .34 * this.power], .62);
       } else if (p.type === 'tide') { // the tip always shows, so you can see where it will come up
         const up = this.tide[i], bob = Math.sin(t * 1.3 + i) * .02; gfx.put('tideRock', x, y0 - (1 - up) * .60 + (1 - up) * bob, z, { yaw: hash(i + 5) * TAU, size: .96 }); if (!still.matches && this.since > 1.5 && Math.random() < .05) world.bit({ x: x + (Math.random() - .5) * .5, y: .04, z: z + (Math.random() - .5) * .5, vy: .06, life: 1.1, size: .03, grow: 1.2, colour: world.spray(1.6), strength: .7, kind: 2 });
@@ -5253,7 +5560,7 @@ const stage = {
         const kind = this.kinds[i], yaw = (hash(i + 2) < .5 ? 0 : Math.PI) + (hash(i + 3) - .5) * .9, f = world.afloat(x, z, yaw, .34), y = y0 + f.y + hop(i), swell = 1 + .7 * world.storm;
         gfx.put(kind, x, y, z, { yaw, pitch: f.pitch * swell + hop(i) * .4, roll: f.roll * swell, glow: .06 + hot * 1.15, seed: i, size: 1 + .05 * hot });
         const c = Math.cos(yaw), s = -Math.sin(yaw), on = hot > .5, seat = SEATS[kind], sx = seat ? seat[0] : kind === 'bothBoat' ? 0 : kind === 'dinghy' ? -.05 : kind === 'tug' ? .18 : kind === 'ferry' ? .30 : kind === 'trawler' ? -.02 : -.22, sz = seat ? seat[1] : kind === 'sloop' ? .07 : 0;
-        gfx.put(on ? 'cheer' : 'sailor', x + c * sx - s * sz, y + .125 + (on && !still.matches ? Math.abs(Math.sin(now * 7 + i)) * .05 : 0), z + s * sx + c * sz, { yaw: yaw + (on ? Math.sin(now * 5 + i) * .5 : 0), size: 1.15 });
+        gfx.put(this.home.crew?.[+on] || (on ? 'cheer' : 'sailor'), x + c * sx - s * sz, y + .125 + (on && !still.matches ? Math.abs(Math.sin(now * 7 + i)) * .05 : 0), z + s * sx + c * sz, { yaw: yaw + (on ? Math.sin(now * 5 + i) * .5 : 0), size: 1.15 });
         if (hot > .01 || p.wants) { const tint = TINTED[p.wants || 0]; gfx.pool(x, z, x, z, tint.map(v => Math.min(1, v * .85 + .04) * Math.max(hot, p.wants ? .30 : 0)), .72); gfx.spark(x, .42 + y, z, 1.2, tint, .30 * hot); }
         if (p.wants === 3 && this.half[i]) this.half[i].forEach((k, n) => { if (k > .01) gfx.spark(x + c * [.38, -.37][n], .30 + y, z + s * [.38, -.37][n], .8, TINT[n + 1], 1.5 * k); });
         const ring = (now - this.litAt[i]) / .8; if (ring > 0 && ring < 1 && !still.matches) gfx.put('halo', x, .06, z, { size: .7 + 1.9 * easeOut(ring), glow: 2.2 * (1 - ring) ** 1.5 });
@@ -5264,7 +5571,7 @@ const stage = {
       } else { // anything with a mirror on it
         const a = this.shown(i), loose = p.type !== 'fixed', f = loose ? world.afloat(x, z, 0, .32) : { y: 0, pitch: 0, roll: 0 }, y = y0 + f.y, lean = { pitch: f.pitch * .55, roll: f.roll * .55 }, turning = clamp(1 - Math.abs((now - this.spin[i].at) / .3 - .5) * 2);
         gfx.put({ fixed: 'stone', splitter: 'greenRaft', vane: 'windRaft' }[p.type] || this.home.raft || 'raft', x, y - turning * .035, z, { ...lean, yaw: loose ? 0 : hash(i) * TAU, pick: p.turns ? pick : 0 });
-        gfx.put({ mirror: 'mirror', splitter: 'splitter', fixed: 'bolted', vane: 'vane' }[p.type], x, y + f.y * -.4 + turning * .03, z, { yaw: a, hit: hot, pick, seed: hash(i) });
+        gfx.put({ mirror: this.home.glassIn || 'mirror', splitter: 'splitter', fixed: 'bolted', vane: 'vane' }[p.type], x, y + f.y * -.4 + turning * .03, z, { yaw: a, hit: hot, pick, seed: hash(i) });
         if (p.type === 'splitter') { gfx.put('pane', x, y - f.y * .4 + turning * .03, z, { yaw: a, glow: .22 + hot * 1.3 }); gfx.pool(x, z, x, z, [.05 * hot + .01, .5 * hot + .05, .42 * hot + .04], .45); }
         if (hot > .02) { gfx.spark(x, BEAM, z, .52 + .03 * Math.sin(t * 11 + i), p.type === 'splitter' ? [.55, 1, .72] : [1, .86, .52], 1.5 * hot, 1, .4 + a * .15); gfx.spark(x, BEAM, z, .75, p.type === 'splitter' ? [.4, 1, .75] : [1, .8, .45], .55 * hot); }
         this.marks(i, x, y, z, pick, p, lean);
@@ -5283,7 +5590,7 @@ const stage = {
     // Lanterns
     for (let k = 0; k < LANTERNS; k++) {
       const [x, z] = lanternAt(k), f = world.afloat(x, z, 0, .16), on = this.lamps[k] * (.9 + .1 * Math.sin(t * 7 + k * 2.3)) * clamp((this.since - .3 - k * .012) * 3), low = this.timed && this.left < .2 && !this.over ? .75 + .25 * Math.sin(now * 8) : 1;
-      gfx.put('lantern', x, f.y, z, { pitch: f.pitch * 1.6, roll: f.roll * 1.6, glow: on * low }); if (on > .02) { gfx.spark(x, .27 + f.y, z, .30, [1, .78, .40], .8 * on * low); gfx.pool(x, z, x, z, [.62 * on * low, .44 * on * low, .18 * on * low], .30); }
+      gfx.put(this.home.buoy || 'lantern', x, f.y, z, { pitch: f.pitch * 1.6, roll: f.roll * 1.6, glow: on * low }); if (on > .02) { gfx.spark(x, .27 + f.y, z, .30, [1, .78, .40], .8 * on * low); gfx.pool(x, z, x, z, [.62 * on * low, .44 * on * low, .18 * on * low], .30); }
     }
     // The place itself
     world.scenery(this.scenery); if (this.home.far) world.scenery(this.home.far); this.home.draw?.(t, now);
@@ -5832,6 +6139,16 @@ const PIECES_OF_MUSIC = {
     answer: ['reed', { 8: '-:1.5 c#5:.5 e5:.5 d#5:.5 c#5', 16: '-:1.5 d#5:.5 f#5:.5 e5:.5 d#5', 18: '-:1.5 g5:.5 d#5:.5 c#5:.5 a#4', 20: '-:1.5 f5:.5 c#5:.5 b4:.5 g#4' }],
     chords: 'B|F#/A#|G#m7|D#m7|E|B/D#|C#m7|F#7|B|F#/A#|G#m7|D#m7|Emaj7|B/F#|C#m7,F#7|B|G#m|D#7/G|G#m/F#|C#7/F|Emaj7|B/D#|C#m7|F#7sus4,F#7',
     tune: 'd#5:.5 f#5:1.5 d#5:.5 c#5:.5 b4|c#5:3 a#4|b4:.5 d#5:1.5 b4:.5 a#4:.5 g#4|a#4:3 f#4|g#4:.5 b4:1.5 g#4:.5 f#4:.5 e4|f#4:3 b4|e4:.5 g#4:1.5 c#5 b4|a#4:3 -|d#5:.5 f#5:1.5 d#5:.5 c#5:.5 b4|c#5:3 f#5|g#5:1.5 f#5:.5 d#5:2|f#5:1.5 d#5:.5 a#4:2|b4:.5 e5:1.5 d#5:.5 c#5:.5 b4|d#5:1.5 c#5:.5 b4 f#4|g#4 c#5 a#4:.5 c#5:1.5|b4:3 -|d#5:2.5 c#5:.5 b4:.5 a#4:.5|a#4:3 -|b4:2.5 a#4:.5 g#4:.5 f#4:.5|g#4:3 -|g#4:.5 b4:1.5 d#5:2|f#5:1.5 d#5:.5 b4:2|e5:1.5 d#5:.5 c#5 g#4|b4:2 a#4:2' },
+  /* One for each port */
+  setouchi: { bpm: 72, beats: 4, key: 'Dm', mode: 'miyako', pad: 'choir', voices: 3, span: [50, 67], arp: ['koto', [0, null, null, 2, null, 3, null, 1], .5, { vel: .8 }], also: ['bowl', [2, null, null, null], 1, { vel: .5 }], lead: ['pipe', 'koto'], grace: .4, soft: 1, line: 'r.......', hits: ['taiko', 'block', 'tick'], drum: 'x.......t...x...', drive: 'eighths', breath: 4, mix: { arp: 1.2 },
+    chords: 'Dm|Dm|Bbmaj7|Asus4|Dm|F|Bbmaj7|Asus4|F|F|Bbmaj7|Dm/A|Gm6|Bbmaj7|Asus4|Dm',
+    tune: 'a4:2.5 bb4:.5 a4|f4:1.5 e4:.5 d4:2|- d4:.5 f4:.5 a4:2|e4:3 -|a4:1.5 bb4:.5 d5:2|c5:.5 a4:1.5 f4:2|d4 e4:.5 f4:1.5 d4|e4:3 -|c5:2.5 d5:.5 c5|a4:1.5 f4:.5 a4:2|- f4:.5 a4:.5 bb4:2|a4:3 -|d5:1.5 bb4:.5 g4:2|a4:1.5 f4:.5 d4:2|e4 f4:.5 e4:1.5 a4|d4:3 -' },
+  lagi: { bpm: 96, beats: 4, key: 'F', pad: 'choir', ground: '', voices: 4, span: [50, 70], arp: ['guitar', [0, null, 2, 3, null, 2, 3, 2], .5, { vel: .9 }], tap: { block: 'x.xxx.x.', bongo: 'x...o...' }, lead: ['choir', 'marimba', 'choir'], duet: 'choir', line: 'r...5...', soft: 1, hits: ['taiko', 'block', 'shake'], drum: 'x..tx.t.', drive: 'eighths', breath: 4, mix: { tune: 1.05, arp: .95 },
+    chords: 'F|F|Bb|F|Dm|Bb|C|C7|F|F|Bb|F/A|Gm7|C7|F|F|Bb|Bb|F|F|Gm|C7|F|C7',
+    tune: 'c5:1.5 a4:.5 f4 a4|c5:3 -|d5:1.5 bb4:.5 d5 c5|a4:3 -|f5:1.5 e5:.5 d5 a4|bb4:2 d5:2|c5:2 g4 bb4|c5:3 -|c5:1.5 a4:.5 f4 a4|c5:2 f5:2|d5:1.5 c5:.5 bb4 d5|c5:3 a4|bb4:1.5 a4:.5 g4 bb4|a4 g4 e4 g4|f4:3 -|-:4|d5:2 f5 d5|bb4:3 -|c5:2 f5 c5|a4:3 -|bb4:1.5 c5:.5 d5 bb4|g4 bb4 e5 d5|c5:2 a4 f4|g4:3 -' },
+  saudade: { bpm: 104, beats: 4, key: 'Am', pad: 'string', ground: '', voices: 3, span: [52, 69], arp: ['guitar', [0, 2, 3, 4, 3, 2, 3, 2], .5, { vel: 1 }], lead: ['spinet', 'oud', 'spinet'], duet: 'clarinet', grace: .5, line: 'r...5...', soft: 1, hits: ['drum', 'brush', 'shake'], drum: 'x...t...', drive: 'steady', breath: 4, mix: { arp: .9, bass: .95, drum: .8 },
+    chords: 'Am|Am|Dm|Am|E7|E7|Am|E7|Am|A7|Dm|Dm|Am|E7|Am|Am|F|G|C|C|Dm|Am|E7|E7',
+    tune: 'e5:1.5 d5:.5 c5 b4|a4:3 e4|f4 a4 d5:1.5 c5:.5|c5:2 a4:2|b4:1.5 c5:.5 d5 b4|g#4:3 e4|a4 c5 e5:1.5 d5:.5|b4:3 -|e5:1.5 f5:.5 e5 c5|a5:3 g5|f5:1.5 e5:.5 d5 f5|a5:2 f5:2|e5:1.5 c5:.5 a4 c5|b4:1.5 g#4:.5 e4 b4|a4:3 -|-:4|a5:1.5 g5:.5 f5:2|g5:1.5 f5:.5 d5:2|e5:1.5 d5:.5 c5 e5|g5:3 -|f5:1.5 e5:.5 d5 a4|c5:1.5 b4:.5 a4:2|b4 d5 g#4 b4|e4:3 -' },
 };
 const NOTE = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 const SHAPES = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9], 9: [0, 4, 7, 10, 2], m9: [0, 3, 7, 10, 2], maj9: [0, 4, 7, 11, 2], add9: [0, 4, 7, 2], sus4: [0, 5, 7], sus2: [0, 2, 7], '7sus4': [0, 5, 7, 10], m7b5: [0, 3, 6, 10], dim: [0, 3, 6], dim7: [0, 3, 6, 9], '7b9': [0, 4, 7, 10, 1] };
@@ -6100,7 +6417,7 @@ function toast(big, small) { const t = $('toast'); draw.words = true; t.hidden =
 function show(screen) {
   game.screen = screen; game.paused = false; soon = [];
   for (const id of ['title', 'chapters', 'game', 'end']) { $(id).hidden = id !== screen; $(id).inert = false; }
-  for (const id of ['card', 'sheet', 'toast']) $(id).hidden = true;
+  for (const id of ['card', 'sheet', 'ports', 'toast']) $(id).hidden = true;
   $('settings').hidden = screen === 'game';
 }
 const breathe = () => new Promise(r => setTimeout(r));
@@ -6158,14 +6475,25 @@ function turnTo(c) {
 /* ---------- A level ---------- */
 const capital = text => text[0].toUpperCase() + text.slice(1);
 const wordsFor = w => capital([SKIES[w.sky].name, WEATHERS[w.weather].name].filter(n => n && n !== 'clear').join(', '));
+const whenOf = (level, mode) => (mode === 'story' ? `${CHAPTERS[level.chapter].name}, ${level.n + 1}` : mode === 'port' ? PLACES[worldOf(level).place].name : mode === 'daily' ? 'Tonight’s storm' : 'The long watch'); // the line above the name of a level
+
+/* ---------- Ports of the world ---------- */
+const portStars = {}; // what was earned in the ports since the page was opened. It does not count towards the chapters
+function openPorts() {
+  $('portList').innerHTML = PORTS.map(port => `<button type="button" data-id="${port.id}">${PLACES[port.world[0]].name}<small>${port.art}</small></button>`).join('');
+  $('ports').hidden = false; $('title').inert = true; $('settings').hidden = true; $('portList').firstChild.focus({ preventScroll: true }); sound.page();
+}
+function closePorts() { $('ports').hidden = true; $('title').inert = false; $('settings').hidden = false; if (byKey) $('toPorts').focus(); }
+const toPorts = () => { toTitle(); openPorts(); };
+
 function begin(level, mode = 'story', kept) {
   const again = game.level === level, w = worldOf(level); if (!again) game.losses = 0; prepare(w);
   Object.assign(game, { level, mode, helped: !!kept?.helped, won: false, wins: null, next: 3, whole: mode === 'watch' ? WATCH : level.seconds }); if (mode !== 'watch') game.clock = kept?.clock ?? level.seconds;
   stage.load(level, w, kept, kept ? .01 : again ? 1.2 : mode === 'watch' ? 2.2 : 3); stage.timed = timed(); stage.left = game.whole ? clamp(game.clock / game.whole) : 1; game.lamps = Math.ceil(stage.left * LANTERNS); camera.key = '';
-  $('levelChapter').textContent = mode === 'story' ? `${CHAPTERS[level.chapter].name}, ${level.n + 1}` : mode === 'daily' ? 'Tonight’s storm' : 'The long watch'; $('levelName').textContent = level.name; $('hint').textContent = level.hint;
+  $('levelChapter').textContent = whenOf(level, mode); $('levelName').textContent = level.name; $('hint').textContent = level.hint;
   $('board').innerHTML = stage.board.taps.map(i => `<button type="button" data-i="${i}"></button>`).join(''); stage.board.taps.forEach(name);
   $('ask').hidden = mode === 'watch'; $('game').classList.remove('home'); count(); tickClock(true); show('game'); $('game').classList.toggle('arriving', stage.intro > 1.5); if (stage.intro > 1.5) later(stage.intro * .62, () => $('game').classList.remove('arriving')); sound.full = null; sound.muffle(false); sound.play(w.tune);
-  if (!again && !kept) mode === 'watch' ? toast(`Night ${game.night + 1}`, game.night ? `${PLACES[w.place].name}. ${wordsFor(w)}` : 'Every night you win adds time to the clock') : toast(PLACES[w.place].name, wordsFor(w)); say(`${level.name}. ${level.hint} ${PLACES[w.place].name}, ${wordsFor(w)}.`);
+  if (!again && !kept) mode === 'watch' ? toast(`Night ${game.night + 1}`, game.night ? `${PLACES[w.place].name}. ${wordsFor(w)}` : 'Every night you win adds time to the clock') : toast(PLACES[w.place].name, PLACES[w.place].story || wordsFor(w)); say(`${level.name}. ${level.hint} ${PLACES[w.place].name}, ${wordsFor(w)}.`);
   if (level === LEVELS[0] && !starsOf(level)) later(3.6, () => { if (!stage.turns) stage.hint = stage.board.taps[0]; });
   if (byKey) $('board').firstChild.focus({ preventScroll: true });
 }
@@ -6200,24 +6528,24 @@ function win() {
     boats.forEach((b, k) => { const [x, z] = spot(b); for (const more of [0, 1]) later(.25 + k * .2 + more * .8, () => rocket(x + (more ? .5 - Math.random() : 0), z)); });
   });
   if (mode === 'watch') return nextNight();
-  const opened = CHAPTERS.map((_, c) => chapterOpen(c)), last = level === LEVELS[LEVELS.length - 1], had = mode === 'daily' ? (progress.day === level.day ? progress.dayStars : 0) : starsOf(level), at = LEVELS.indexOf(level) + 1;
-  if (mode === 'daily') { if (progress.day !== level.day) { progress.streak = progress.day === level.eve ? progress.streak + 1 : 1; progress.day = level.day; progress.dayStars = 0; } progress.dayStars |= got; } else progress.stars[level.id] = had | got;
+  const opened = CHAPTERS.map((_, c) => chapterOpen(c)), last = level === LEVELS[LEVELS.length - 1], had = mode === 'daily' ? (progress.day === level.day ? progress.dayStars : 0) : mode === 'port' ? portStars[level.id] | 0 : starsOf(level), at = LEVELS.indexOf(level) + 1;
+  if (mode === 'daily') { if (progress.day !== level.day) { progress.streak = progress.day === level.eve ? progress.streak + 1 : 1; progress.day = level.day; progress.dayStars = 0; } progress.dayStars |= got; } else (mode === 'port' ? portStars : progress.stars)[level.id] = had | got;
   save(); const now = had | got, unlocked = CHAPTERS.find((_, c) => c > level.chapter && !opened[c] && chapterOpen(c)), spare = Math.ceil(game.clock);
   const text = [timed() ? `${plural(spare, 'second')} to spare, ${plural(stage.turns, 'turn')}.` : `Home in ${plural(stage.turns, 'turn')}.`, unlocked ? `The way to ${unlocked.name} is open.` : level === LEVELS[0] ? 'That was a calm night. The next one won’t be.' : mode === 'daily' && progress.streak > 1 ? `${progress.streak} nights in a row.` : ''].join(' ');
   $('earned').innerHTML = [[SAFE, 'Safe', 'Every boat lit'], [SWIFT, 'Swift', level.seconds ? 'Half the clock left' : 'No storm tonight'], [SURE, 'Sure', `${plural(level.taps, 'turn')}${level.taps > 1 ? ' or fewer' : ''}`]].map(([k, n, how], i) => `<li class="${now & k ? 'on' : ''}" style="--wait:${.35 + i * .28}s"><span class="sr">${now & k ? 'Earned' : 'Not yet'}: </span>${star(now & k)}<b>${n}</b>${how}</li>`).join('');
-  const then = mode === 'story' && (upNext(at) || (had && LEVELS[at])); if (then) later(2.6, () => prepare(worldOf(then))); // have the next place ready while the player reads the card. With every level lit it is simply the next one
-  const go = mode === 'daily' ? ['Done', () => through(toTitle)] : last ? ['See the morning', toEnd] : ['Next', () => (then ? play(then) : toEnd())];
-  card(safeText(boats.length), text, go, now === 7 ? null : ['Again', () => play(level, mode)], mode === 'daily' ? null : ['Chapters', () => ashore(unlocked ? CHAPTERS.indexOf(unlocked) : level.chapter)], 2.3, () => [SAFE, SWIFT, SURE].forEach((k, i) => { if (now & k) sound.star(i, .4 + i * .28); }));
+  const then = mode === 'port' ? PORTS[PORTS.indexOf(level) + 1] : mode === 'story' && (upNext(at) || (had && LEVELS[at])); if (then) later(2.6, () => prepare(worldOf(then))); // have the next place ready while the player reads the card. With every level lit it is simply the next one
+  const go = mode === 'daily' ? ['Done', () => through(toTitle)] : mode === 'port' ? (then ? ['Next port', () => play(then, mode)] : ['All ports', () => through(toPorts)]) : last ? ['See the morning', toEnd] : ['Next', () => (then ? play(then) : toEnd())];
+  card(safeText(boats.length), text, go, now === 7 ? null : ['Again', () => play(level, mode)], mode === 'daily' ? null : mode === 'port' ? (then ? ['All ports', () => through(toPorts)] : ['Title', () => through(toTitle)]) : ['Chapters', () => ashore(unlocked ? CHAPTERS.indexOf(unlocked) : level.chapter)], 2.3, () => [SAFE, SWIFT, SURE].forEach((k, i) => { if (now & k) sound.star(i, .4 + i * .28); }));
 }
 function lose() {
   const { board, beam } = stage, boats = board.boats.length, lit = beam.lit.size, { mode, level } = game; stage.over = 'lose'; stage.hint = -1; game.losses++; soon = [];
   world.strike(1.2, [0, -2]); sound.lose(); $('earned').innerHTML = '';
   if (mode === 'watch') { const n = game.night, best = n > game.record; return card(n ? `You kept the light for ${plural(n, 'night')}` : `The ${world.gale.name} got here first`, best ? 'Your longest watch yet.' : progress.nights ? `Your longest watch is ${plural(progress.nights, 'night')}.` : 'Light every boat and the next night begins.', ['Keep watch again', () => through(startWatch, watchFirst)], null, ['Done', () => through(toTitle)], 2.1); }
-  card(`The ${world.gale.name} got here first`, `${boats === 1 ? 'The boat was still in the dark.' : lit ? `${lit} of ${boats} boats had light.` : 'None of the boats had light.'}${game.losses > 1 ? ' If you’d like more time, you can switch off the storm clock when you pause.' : ''}`, ['Try again', () => play(level, mode)], null, mode === 'daily' ? ['Done', () => through(toTitle)] : ['Chapters', () => ashore(level.chapter)], 2.1);
+  card(`The ${world.gale.name} got here first`, `${boats === 1 ? 'The boat was still in the dark.' : lit ? `${lit} of ${boats} boats had light.` : 'None of the boats had light.'}${game.losses > 1 ? ' If you’d like more time, you can switch off the storm clock when you pause.' : ''}`, ['Try again', () => play(level, mode)], null, mode === 'daily' ? ['Done', () => through(toTitle)] : mode === 'port' ? ['All ports', () => through(toPorts)] : ['Chapters', () => ashore(level.chapter)], 2.1);
 }
 function card(title, text, go, more, back, wait, then) {
   later(wait, () => {
-    $('cardWhen').textContent = game.mode === 'story' ? `${CHAPTERS[game.level.chapter].name}, ${game.level.n + 1}` : game.mode === 'daily' ? 'Tonight’s storm' : 'The long watch'; $('cardTitle').textContent = title; $('cardText').textContent = text; $('earned').hidden = !$('earned').innerHTML;
+    $('cardWhen').textContent = whenOf(game.level, game.mode); $('cardTitle').textContent = title; $('cardText').textContent = text; $('earned').hidden = !$('earned').innerHTML;
     [cardGo, cardMore, cardBack] = [['cardGo', go], ['cardMore', more], ['cardBack', back]].map(([id, b]) => { $(id).hidden = !b; if (b) $(id).textContent = b[0]; return b?.[1]; });
     $('card').classList.toggle('won', stage.over === 'win'); $('card').hidden = false; $('game').inert = true; $('cardGo').focus({ preventScroll: true }); sound.page(); then?.();
   });
@@ -6268,7 +6596,7 @@ function toEnd() {
 /* ---------- Pause and settings ---------- */
 function openSheet() {
   if (game.screen === 'game' && (game.won || stage.over)) return; const playing = game.screen === 'game';
-  game.paused = playing; sound.muffle(true); $('sheetTitle').textContent = playing ? 'Paused' : 'Settings'; $('resume').textContent = playing ? 'Keep going' : 'Done'; $('sheetRestart').hidden = !playing || game.mode === 'watch'; $('leave').hidden = !playing; for (const e of document.querySelectorAll('.order')) e.hidden = playing; $('leave').textContent = game.mode === 'story' ? 'Back to the chapters' : 'Back to the title';
+  game.paused = playing; sound.muffle(true); $('sheetTitle').textContent = playing ? 'Paused' : 'Settings'; $('resume').textContent = playing ? 'Keep going' : 'Done'; $('sheetRestart').hidden = !playing || game.mode === 'watch'; $('leave').hidden = !playing; for (const e of document.querySelectorAll('.order')) e.hidden = playing; $('leave').textContent = game.mode === 'story' ? 'Back to the chapters' : game.mode === 'port' ? 'Back to the ports' : 'Back to the title';
   dress(); $('sheet').hidden = false; $(game.screen).inert = true; $('settings').hidden = true; $('resume').focus({ preventScroll: true }); sound.page();
 }
 function closeSheet() { if ($('sheet').hidden) return; $('sheet').hidden = true; $(game.screen).inert = false; $('settings').hidden = game.screen === 'game'; game.paused = false; sound.muffle(false); if (byKey) (game.screen === 'game' ? $('pause') : $('settings')).focus(); }
@@ -6366,7 +6694,8 @@ $('board').addEventListener('keydown', e => { // arrow keys step to the nearest 
 });
 const press = (id, run) => $(id).addEventListener('click', () => { sound.click(); run(); });
 press('play', () => { const next = upNext(); if (next) play(next); else toChapters(0); }); press('toChapters', () => toChapters(upNext()?.chapter ?? game.page)); press('toDaily', () => { let made; through(() => begin(made, 'daily'), () => worldOf(made = tonight())); }); press('toWatch', () => through(startWatch, watchFirst));
-press('settings', openSheet); press('pause', openSheet); press('resume', closeSheet); press('sheetRestart', () => play(game.level, game.mode)); press('leave', () => (game.mode === 'story' ? ashore(game.level.chapter) : through(toTitle)));
+press('settings', openSheet); press('pause', openSheet); press('resume', closeSheet); press('sheetRestart', () => play(game.level, game.mode)); press('leave', () => (game.mode === 'story' ? ashore(game.level.chapter) : through(game.mode === 'port' ? toPorts : toTitle)));
+press('toPorts', openPorts); press('portsBack', closePorts); $('portList').addEventListener('click', e => { const port = PORTS.find(p => p.id === e.target.closest('button')?.dataset.id); if (port) { sound.click(); play(port, 'port'); } });
 press('restart', () => { if (game.mode !== 'watch') play(game.level, game.mode); else if (stage.over === 'lose') through(startWatch, watchFirst); else if (!game.won) play(game.level, 'watch'); /* in the long watch it is this night that starts again, and the clock runs on */ }); press('ask', hint); press('cardGo', () => cardGo?.()); press('cardMore', () => cardMore?.()); press('cardBack', () => cardBack?.()); press('endChapters', () => aground(() => toChapters(0))); press('endTitle', toTitle);
 document.querySelector('.home').addEventListener('click', () => { sound.click(); toTitle(); });
 $('lanterns').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b && !b.disabled) { sound.click(); play(LEVELS.find(l => l.id === b.dataset.id)); } });
@@ -6378,6 +6707,7 @@ $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-se
 addEventListener('keydown', e => {
   byKey = true; document.documentElement.dataset.keys = ''; if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), playing = game.screen === 'game';
   if (!$('sheet').hidden) { if (k === 'escape' || (k === 'p' && playing)) closeSheet(); return; }
+  if (!$('ports').hidden) { if (k === 'escape') closePorts(); return; }
   if (!$('card').hidden) return;
   if (playing) { if (k === 'escape' || k === 'p') openSheet(); else if (k === 'r' && !game.won && !stage.over) $('restart').click(); else if (k === 'h' && !$('ask').hidden) hint(); else if (k.startsWith('arrow') && !$('board').contains(document.activeElement)) $('board').firstChild?.focus(); }
   else if (game.screen === 'chapters') { const lamps = [...$('lanterns').querySelectorAll('button:not(:disabled)')], i = lamps.indexOf(document.activeElement), way = { arrowleft: -1, arrowright: 1 }[k]; if (way && lamps[i + way] && i >= 0) lamps[i + way].focus(); else if (way && CHAPTERS[game.page + way]) { sound.page(); turnTo(game.page + way); } else if (k === 'escape') toTitle(); }
@@ -6401,12 +6731,13 @@ async function load(kept) {
   } catch (error) { console.error(error); return sorry('Something went wrong while setting up the 3D picture. Reloading the page may help.'); }
   for (let k; !still.matches && (k = (performance.now() - began) / 1500) < 1;) { light(k); await new Promise(r => setTimeout(r, 40)); } // long enough to see the lamps come on
   light(1); sound.ready = true; requestAnimationFrame(ms => { last = ms; frame(ms); });
-  const back = LEVELS.find(l => l.id === kept?.id), go = () => { const sweep = $('load').querySelector('.turn b')?.getAnimations?.()[0]?.currentTime; if (sweep) island.spin = sweep / 14960 * TAU - .36; /* the real beam takes over where the drawn one is */ $('load').classList.add('gone'); setTimeout(() => { $('load').remove(); }, 1500); if (back && kept.leans?.length === CELLS) begin(back, 'story', kept); else toTitle(); };
+  const back = LEVELS.find(l => l.id === kept?.id), port = PORTS.find(p => p.land === new URLSearchParams(location.search).get('port')), go = () => { const sweep = $('load').querySelector('.turn b')?.getAnimations?.()[0]?.currentTime; if (sweep) island.spin = sweep / 14960 * TAU - .36; /* the real beam takes over where the drawn one is */ $('load').classList.add('gone'); setTimeout(() => { $('load').remove(); }, 1500); if (back && kept.leans?.length === CELLS) begin(back, 'story', kept); else if (port) begin(port, 'port'); else toTitle(); };
+  if (port) await prepare(worldOf(port));
   go(); // straight to the title, over the live sea. Browsers keep the sound off until the first tap or key, wherever it lands (see Input).
 }
 
 // For anyone adding levels: LK.check() tries every mirror combination on every level.
-window.LK = { LEVELS, CHAPTERS, parse, trace, solve, makeLevel, game, stage, island, world, gfx, sound, progress, governor, begin, draw, toTitle, toChapters, toEnd, tonight, startWatch, play, prepare, lately, worldOf, turn, hint, under, skip: (seconds, dt = 1 / 30) => { for (let t = 0; t < seconds; t += dt) step(dt); }, win: () => { const { board } = stage, here = comboOf(board, stage.leans), best = solve(game.level).wins.reduce((a, b) => (apart(board, here, b) < apart(board, here, a) ? b : a)); board.groups.forEach((g, k) => { const [at, mask] = board.slots[k]; for (let n = (best >> at) - (here >> at) & mask; n > 0; n--) turn(g[0]); }); }, check: () => LEVELS.map(level => { const r = solve(level); return { id: level.id, name: level.name, combinations: r.combos, answers: r.wins.length, startsSolved: r.startsSolved, fewestTurns: r.taps, fewestTurnsAsWritten: level.taps }; }) };
+window.LK = { LEVELS, PORTS, CHAPTERS, parse, trace, solve, makeLevel, game, stage, island, world, gfx, sound, progress, governor, begin, draw, toTitle, toChapters, toEnd, tonight, startWatch, play, prepare, lately, worldOf, turn, hint, under, skip: (seconds, dt = 1 / 30) => { for (let t = 0; t < seconds; t += dt) step(dt); }, win: () => { const { board } = stage, here = comboOf(board, stage.leans), best = solve(game.level).wins.reduce((a, b) => (apart(board, here, b) < apart(board, here, a) ? b : a)); board.groups.forEach((g, k) => { const [at, mask] = board.slots[k]; for (let n = (best >> at) - (here >> at) & mask; n > 0; n--) turn(g[0]); }); }, check: () => LEVELS.map(level => { const r = solve(level); return { id: level.id, name: level.name, combinations: r.combos, answers: r.wins.length, startsSolved: r.startsSolved, fewestTurns: r.taps, fewestTurnsAsWritten: level.taps }; }) };
 const inHand = () => (game.screen === 'game' && game.mode === 'story' && !stage.over && !game.won ? { id: game.level.id, leans: stage.leans, turns: stage.turns, clock: game.clock, helped: game.helped } : { id: '-' }), LOST = 'lighthouse-keeper-lost';
 window.claude?.hot?.snapshot(inHand); let kept = window.claude?.hot?.data;
 $('sea').addEventListener('webglcontextlost', () => { if (performance.now() > 6e4) try { sessionStorage.setItem(LOST, JSON.stringify(inHand())); } catch {} }); // the page is loaded anew when the graphics come back, and carries on in the same level (but not again and again: only after a minute that went well)
