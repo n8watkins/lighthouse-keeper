@@ -15,6 +15,13 @@ test('a square of a shore has one place in the harbor', () => {
   assert.equal(all.size, 180);
 });
 
+test('what a mirror can do shows in its shape', () => { // one that turns, one that slides, one on the stage and one in stone never look the same
+  const kinds = [...page.match(/^const KINDS = \{.*$/m)[0].matchAll(/(\w+): \{ model: '(\w+)'(, turns: true)? \}/g)], names = [...kinds.map(k => k[2]), 'harborStoneMirror'];
+  assert.deepEqual(kinds.map(k => k[1]), ['mirror', 'splitter', 'car', 'stage']); assert.deepEqual(kinds.filter(k => k[3]).map(k => k[1]), ['mirror', 'splitter'], 'only these have the round base with bent arrows');
+  assert.equal(new Set(names).size, 5); assert.equal(new Set(names.map(name => JSON.stringify(MODELS[name]()))).size, 5);
+  for (const harbor of HARBORS) { const { raft, models } = PLACES[harbor.world[0]]; for (const name of [...names, 'harborTurn']) assert.ok([raft, ...models].includes(name), `${name} is not loaded with ${harbor.id}`); }
+});
+
 for (const harbor of HARBORS) {
   const board = surveyHarbor(harbor), { movers, start } = board, win = harbor.answer;
 
