@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const start = page.indexOf('/* ---------- Rules'), end = page.indexOf('/* ---------- Small tools');
 if (!(start > 0 && end > start)) throw new Error('index.html should have its Rules, Levels and level maker sections, followed by Small tools');
-const names = 'LEVELS, CHAPTERS, FIRST_24, NIGHTS, TONIGHT, PIECES, COLS, ROWS, parse, trace, solve, bits, leansAfter, allHome, makeLevel';
+const names = 'LEVELS, CHAPTERS, FIRST_24, SECOND_70, NIGHTS, TONIGHT, PIECES, COLS, ROWS, parse, trace, solve, bits, leansAfter, allHome, makeLevel';
 export const rules = new Function(`'use strict'; ${page.slice(start, end)}; return { ${names} };`)();
 const { parse, trace, solve, bits, leansAfter, allHome } = rules;
 
@@ -17,7 +17,8 @@ const { parse, trace, solve, bits, leansAfter, allHome } = rules;
      shared  mirrors in the answer that turn more than one beam, so neither beam can be planned alone
      trap    turning whatever lights the most boats gets stuck this many turns from an answer; 0 means it wins
      spoils  1 if the mirrors can all be right and the whale still in the wrong place
-   And two rules of thumb a level should not give in to: tapping every mirror once (all), and leaving them be (taps). */
+   And three lazy ways a level should not give in to: tapping everything once, counting a rope as one (all) or its mirrors
+   one by one (each), and leaving everything alone (taps). The numbers say how many turns each is from an answer. */
 export function measure(level) {
   const board = parse(level), n = board.groups.length, full = (1 << n) - 1, { wins, taps, startsSolved } = solve(level);
   const groupOf = {}; board.groups.forEach((group, g) => group.forEach(i => { groupOf[i] = g; }));
@@ -60,7 +61,7 @@ export function measure(level) {
 
   const tries = tree?.win ? tree.tries : Infinity;
   return {
-    mirrors: board.taps.length, groups: n, combos: 1 << n, wins: wins.length, ways, answers, taps, all: turnsFrom(full), startsSolved, near, shared, trap, spoils, tries: Math.round(tries),
+    mirrors: board.taps.length, groups: n, combos: 1 << n, wins: wins.length, ways, answers, taps, all: turnsFrom(full), each: turnsFrom(board.groups.reduce((sum, g, k) => sum | (g.length & 1) << k, 0)), startsSolved, near, shared, trap, spoils, tries: Math.round(tries),
     hard: Math.round((Math.log2(1 + tries) + .5 * Math.log2(1 + near) + .3 * Math.min(shared, 5) + .2 * Math.min(trap, 5) + spoils) * 10) / 10,
   };
 }

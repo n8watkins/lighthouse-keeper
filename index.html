@@ -424,189 +424,203 @@ function solve(level) {
 }
 
 /* ---------- Levels. Plain data: add a line to a chapter and it appears in the game. ----------
-   id, name, seconds (0 means no storm), hint, fewest turns, map: nine rows of seven, top to bottom, with | between rows
+   id, name, seconds (0 means no storm), hint, fewest turns, map: rows from top to bottom with | between them, 5 to 7 squares
+   wide and 5 to 9 tall
    .  open water            > < ^ v  lighthouse, pointing that way (one or two)
    /  \  mirror, tap to turn        s  S  green glass leaning / or \, splits the light, tap to turn
    f  F  mirror in stone, never turns       #  rock       B  boat, takes any light
-   r  u  red glass, blue glass      R  U  boat that only takes red light, or blue
+   r  u  red glass, blue glass      R  U  boat that only takes red light, or blue       V  boat that needs both
+   Z  sleeping seal, has to stay in the dark       b  bell       g  shutter, stops light until light reaches the bell
    W  w  the whale, and the spot it swims to when a mirror turns
    /1 \1 s2 ...  a number after a mirror ties it to the others with that number
-   After adding a level, run LK.check() in the browser console, or node tests/levels.test.mjs. */
+   Some mirrors should start out right: tapping every mirror once must not win, or come close. tests/difficulty.mjs says how
+   hard a level is. After adding one, run node --test tests/levels.test.mjs, or LK.check() in the browser console. */
 const CHAPTERS = [
-  { id: 'harbour', name: 'Harbour Lights',
-    log: 'First night in the job. The lamp works, the kettle works, and the last keeper left one note: keep the light moving.',
+  { id: 'harbour', name: 'Harbor Lights',
+    log: 'First night in the job. The lamp works, the kettle works, and the last keeper left one note: look first, then touch.',
     levels: [
     ['first-light', 'First light', 0, 'Tap the mirror to turn the light toward the boat.', 1,
-     String.raw`. . . . . . . | . . . . . . . | . \ . . . B . | . . . . . . . | . . . . . . . | . . . . . . . | . . . . . . . | . ^ . . . . . | . . . . . . . `],
-    ['pass-it-on', 'Pass it on', 60, 'Send the light from mirror to mirror. The storm is coming.', 3,
-     String.raw`. . . . . . . | . \ . . . / . | . . . . . . . | . . . . . . . | . . . . . . . | > . . . . \ . | . . . . . . . | . B . . . . . | . . . . . . . `],
-    ['the-long-way-round', 'The long way round', 60, 'Rocks stop the light. Find a way around them.', 4,
-     String.raw`. . . . . # . | . . . . . . . | / . . # . . / | . # . . \ . B | . . . . . . . | \ . . . . . < | . . . . . . . | . . . . . . . | / . . . \ . # `],
-    ['two-on-one-beam', 'Two on one beam', 60, 'Light shines past a boat, so one beam can reach both.', 5,
-     String.raw`# . . . . . B | . . . . . / . | > . . . / . . | . # . . . . . | . . . . . . . | . . # . . . . | \ . . . B . \ | . . . . . . . | / . . . \ . . `],
-    ['mirror-by-mirror', 'Mirror by mirror', 60, 'Take it one mirror at a time.', 5,
-     String.raw`. . \ . / . . | . . . . . . # | . > . . \ . . | . . . # . . . | . . . . . . . | . . B . . . . | B . . . . . . | . # . . . . . | / . \ . / . . `],
-    ['rock-garden', 'Rock garden', 60, 'Rocks everywhere. Look for the gaps between them.', 5,
-     String.raw`# . . . # . . | . # . . v . / | # . . \ . B . | . . . . B . . | # . # . . . . | . / . . / . / | . . . / . . \ | . . . . . . . | # / . . # . # `],
-    ['three-for-supper', 'Three for supper', 80, 'Three boats tonight, and one beam is enough for all of them.', 6,
-     String.raw`. \ . . . / \ | . . . # . . . | . . . . . . . | . . . . # . . | # . . . . B . | . B . > . . / | # . . . . . . | . . B . . \ . | . / . . . . \ `],
-    ['crossing-paths', 'Crossing paths', 70, 'The beam can cross its own path.', 6,
-     String.raw`# . v . . . . | . . . . B . . | . . . # . # . | \ . . . . . / | . . . . . . . | . . . . . . B | . . . . / . \ | . . . . . . . | / . \ . / . . `],
-    ['both-faces', 'Both faces', 70, 'A mirror shines on both sides, so the beam can use one twice.', 6,
-     String.raw`. . . . . v . | . . \ . . . B | . . . # . . . | \ . \ . . \ \ | . . . . . . . | . . . . . . . | B . . . # . . | / . \ . . . . | . # . . . . \ `],
-    ['round-the-bay', 'Round the bay', 85, 'The beam has to travel right around the bay.', 6,
-     String.raw`. . . . \ . / | . # # . . . . | . . . . . . . | . . \ . . . . | B . . . . . . | . . . . B # . | . . \ . \ . \ | . . . # . . . | / . / . ^ . . `],
+     String.raw`. . . . . | . \ . B . | . . . . . | . ^ . . . | . . . . . `],
+    ['pass-it-on', 'Pass it on', 80, 'Send the light from mirror to mirror. One of them is right already.', 2,
+     String.raw`. \ . . . \ . | . . . . . . . | . . . . . . . | . . . . . . . | > . . . . \ . | . . . . . . . | . B . . . . . `],
+    ['the-long-way-round', 'The long way round', 80, 'Rocks stop the light. Find a way around them.', 2,
+     String.raw`. . . . . # . | . . . . . . . | / . . # . . \ | . # . . \ . B | . . . . . . . | / . . . . . < | . . . . . . . | . . . . . . . | \ . . . \ . # `],
+    ['leave-well-alone', 'Leave well alone', 90, 'Some mirrors are right already. Follow the light before you touch anything.', 3,
+     String.raw`. . . B . . . | . . . . . . . | \ . . \ > . \ | . # . / . # . | / . . . . . / `],
+    ['two-on-one-beam-2', 'Two on one beam', 100, 'Light shines past a boat and goes on to the next one.', 3,
+     String.raw`. \ . . / . # | v . . . . . . | . . . . . . . | \ \ . \ . . . | . . . B . . . | . . . . . . . | . \ . B \ . # `],
+    ['crossing-paths-2', 'Crossing paths', 110, 'The beam can cross its own path. It doesn’t mind.', 4,
+     String.raw`> . \ . \ / | . # . . . . | . \ . B . / | . . . . . # | . / \ . / . | . . B . . . `],
+    ['both-faces-2', 'Both faces', 120, 'A mirror shines on both sides, so one beam can use it twice.', 5,
+     String.raw`. # . . . . . | . . . v . . . | . \ . \ . . \ | \ . . \ . . \ | \ . B \ . \ . | . B . . . . . | . . . . . # . `],
+    ['rock-garden-2', 'Rock garden', 140, 'Look for the lanes between the rocks.', 4,
+     String.raw`. . / . / . / | . # . # . # . | . . . . . . v | . . . . B . . | . # . # . # . | / . . . / . / | / . / . . . . | . # . # . # . | / . . . / . B `],
+    ['three-for-supper-2', 'Three for supper', 150, 'Three boats tonight, and one beam for all of them.', 4,
+     String.raw`. # . . . # . | . / . . . / . | . . . / . . < | . B . . . . . | / . . . . . / | . B . . . . . | / / . / . / / | . . # / # . . | . . . . . B . `],
+    ['round-the-bay-2', 'Round the bay', 180, 'The light has to go right around the bay, and then some.', 6,
+     String.raw`. \ . B . . \ | \ \ . . B . \ | . . . # . \ \ | . . # # # . . | . . # # # . B | . . # # # . . | . . . # . . . | \ \ . . < . . | . \ . . . \ \ `],
   ] },
   { id: 'skerries', name: 'The Skerries',
-    log: 'North of the harbour it is all rock. Someone bolted mirrors to the worst of it years ago, and they still don’t turn.',
+    log: 'North of the harbor it is all rock. Somebody bolted mirrors to the worst of it. The seals sleep on the rest, and they like it dark.',
     levels: [
-    ['set-in-stone', 'Set in stone', 50, 'Mirrors bolted to stone never turn.', 3,
-     String.raw`\ . / f . F . | . . . . . . # | . # . . . . . | . \ . . \ . . | F . B . . \ . | . . . . . . . | . . B . . . . | . . . . . . . | . . . ^ . . . `],
-    ['red-herrings', 'Red herrings', 50, 'You won’t need every mirror tonight.', 3,
-     String.raw`. . . \ . . F | . . / . \ . . | > . . . . . \ | . . . . # . . | . . # . . . . | B . . . . . . | . . . B . . \ | . . . . / . . | / . . / . . . `],
-    ['stone-stairs', 'Stone stairs', 65, 'Four mirrors are bolted down, and the light needs every one.', 4,
-     String.raw`f . . . B . F | . # . . . . . | . . . . . \ . | . . v . . . . | f . . . . . \ | . . F . . / . | . # . . . . . | / . . B . \ . | . . . . . . . `],
-    ['bolted-down', 'Bolted down', 60, 'Every mirror set in stone has a job tonight.', 5,
-     String.raw`. . \ . . . F | . . . . # . . | . . . / . . . | f . . . / . B | . # . \ . < . | . . . . B . . | . / . / . . f | . . F . \ . . | B . . . . . . `],
-    ['narrow-channel', 'Narrow channel', 70, 'Rocks on every side. The light only needs a gap.', 5,
-     String.raw`. # # \ . / . | . . . . . . # | . . f . . \ . | # . . . # . # | . # ^ . # . . | f . . \ . / . | . . # . . . . | / . . B . . B | . . . . . # . `],
-    ['three-in-a-line', 'Three in a line', 75, 'Three boats in a line need only one straight beam.', 6,
-     String.raw`/ . . . \ . / | . . . # . . . | . . . . . # . | \ . F . . . . | B # . > . . \ | B . . . . . . | . . / . \ . / | B . . . . . . | . . . . . . . `],
-    ['both-sides-of-the-stone', 'Both sides of the stone', 70, 'Even a mirror in stone shines on both sides.', 5,
-     String.raw`. . . . . # . | / . . . . . B | . . . # . . . | \ . . . F . . | . . . # . . . | / . / . . . . | . . . . . . B | . > . . f . \ | . . F . \ . . `],
-    ['false-friends', 'False friends', 75, 'So many mirrors, and most of them are no help at all.', 5,
-     String.raw`f . / . . . . | . . . # . . # | / . . . < # . | . . . . . . . | \ . \ . \ . . | . / . . \ . \ | B . . . . . . | / . . . . . B | . . / . / . . `],
-    ['round-trip', 'Round trip', 90, 'When every boat is safe, the light comes back to the lighthouse.', 7,
-     String.raw`. . . # . . . | . . . . . # . | \ . . . . . / | . . . . . . . | . \ B . v . . | . . . . . . . | . / . B / . \ | . / . . B . \ | F . . . \ . . `],
-    ['the-old-keepers-puzzle', 'The old keeper’s puzzle', 90, 'The old keeper left this one in the log, marked slowly.', 7,
-     String.raw`f . . . . / . | . f . F . . # | . . > . . \ . | . . . B # . . | . / . . . . / | . . . / . / . | / . . . . B f | . . . . . . # | . . . \ . B . `],
+    ['set-in-stone', 'Set in stone', 80, 'Mirrors bolted to stone never turn. Bring the light to them.', 2,
+     String.raw`. . v . . | f . . / . | . B . . . | F . / . / | . / . / . `],
+    ['let-sleeping-seals-lie', 'Let sleeping seals lie', 80, 'A seal needs the dark to sleep. Light the boat and leave the seal alone.', 2,
+     String.raw`. # . # . | . . / . < | . Z . . . | . . . . . | . \ \ / . | . . . . . | . B . . . `],
+    ['stone-stairs-2', 'Stone stairs', 120, 'Start from a boat and work your way back.', 4,
+     String.raw`. . / . / . / | . # . . . . . | B . f . / . / | . . . # . . . | / . . . f . . | . . ^ . . # . | / . . B . . f `],
+    ['the-quiet-way', 'The quiet way', 120, 'One way wakes somebody. Find a quieter one.', 4,
+     String.raw`. . f . F . Z | / . . . . . \ | . . . / . < . | . . . . B . . | \ . \ / \ . \ | . . . Z . . . | # . . . B . # `],
+    ['narrow-channel', 'Narrow channel', 140, 'There isn’t much room between the rocks, and one spot is taken.', 5,
+     String.raw`. . / / . | # . . . # | . . B . . | > . / \ # | # . . Z . | . f \ . # | . \ . / . | # . B . # | . . / / . `],
+    ['false-friends-2', 'False friends', 160, 'You won’t need every mirror tonight. Some of them only look useful.', 4,
+     String.raw`/ . . / . . / | . . . . . . . | / . . . B . / | . . . . . . . | f . . / . . f | . . . . . . B | / . . . . . / | . > . / . . . | / . . / . . / `],
+    ['both-sides-of-the-stone', 'Both sides of the stone', 160, 'Stone mirrors have two faces as well.', 5,
+     String.raw`. v . . . . . | \ \ . F . \ \ | B . . . . . . | \ . B F . . \ | . . . . . . . | # . . . . . # | . \ . \ . \ B `],
+    ['the-nursery', 'The nursery', 180, 'Three pups asleep. Work out where the light must not go, and see what is left.', 6,
+     String.raw`. . f . F . . | # \ \ \ / / # | . . \ / / . . | . B . . . . . | . . B . . . . | Z \ . . . \ . | . . . . Z . . | . . . ^ . . . | . . . . . Z . `],
+    ['on-tiptoe', 'On tiptoe', 190, 'Three boats to light and two seals to let sleep.', 5,
+     String.raw`. / Z . . \ # | . . . . . B . | f / . . / . \ | . . . . . . B | . . . > / . f | B . . . . . . | F / . . \ . / | . . . . . . . | Z / . . . / # `],
+    ['the-old-keepers-puzzle', 'The old keeper’s puzzle', 210, 'She bolted these four down on purpose. Every one of them has a job.', 6,
+     String.raw`\ B . F . B \ | . . \ F \ . . | \ . . F B . \ | \ . \ F \ . \ | \ . . . . . \ | # . Z . . . # | . . . . ^ . . | . . . . . . . | . . . Z . . . `],
   ] },
   { id: 'reef', name: 'Glass Reef',
     log: 'Found a crate of green glass. Put a piece in the beam and you get two beams. The fish seem to like it.',
     levels: [
-    ['split-the-light', 'Split the light', 50, 'Green glass sends the light two ways: straight on, and to one side.', 4,
-     String.raw`\ . . . . B . | . . . . . . . | . . . f . . < | . . . . # . . | . . . . . . . | . . . . . # . | . . . s . . B | . . . . . . . | / . . \ . . \ `],
-    ['half-and-half', 'Half and half', 70, 'One piece of green glass, three boats. Both halves of the light matter.', 6,
-     String.raw`. f . . . . B | . . . . . . . | . / . S . . < | . . . . # . . | \ . . \ . . . | . . . . . B . | . \ . . . . . | . . # . . . # | / . . B . \ . `],
-    ['the-big-one', 'The big one', 45, 'Three boats, two splitters, one storm.', 5,
-     String.raw`. . . f . . F | B . . . . \ . | . . . . . . . | / . . s . . B | . # . . # . . | . . . . . \ . | > . . S . . / | . . # . . # . | B . . . . . \ `],
-    ['four-boats', 'Four boats', 90, 'Four boats are out tonight. One piece of green glass will do.', 7,
-     String.raw`. / . . . . . | . \ . B . F . | v . # . # . . | . . . \ . . B | . B . . . . . | . . . . # . . | s . . . . \ . | . / . . B . . | / . . \ . / . `],
-    ['all-but-one', 'All but one', 90, 'Two boats already have light. Getting it to the third changes everything.', 7,
-     String.raw`. v . . . . # | \ . B . . . . | . . . . . . / | . . . . . # . | / . s . B . / | . . F . . / . | . . . # . . . | \ / . . . . \ | . . B . . \ . `],
-    ['corner-to-corner', 'Corner to corner', 100, 'Two boats are as far apart as this chart allows.', 8,
-     String.raw`\ B . F . . B | . . . . \ . \ | / . / . . . . | . . . . . . . | > . S . \ . . | . # . B . . . | . . . . . # . | . . \ . . . . | B . . \ . . # `],
-    ['every-mirror-counts', 'Every mirror counts', 100, 'Eight mirrors to turn, and the light needs all of them.', 8,
-     String.raw`. . B . . . / | . . . . B . . | \ . B . . . s | . # . . . . . | / . . . \ . \ | . . . # . . . | > . . . . . / | . . # . . . . | . . . . F . \ `],
-    ['three-ways-out', 'Three ways out', 100, 'Three pieces of green glass, and the light must reach them all.', 7,
-     String.raw`. \ . / . . . | # . . . . . . | . . . . v # . | # . . . . . . | . \ B . / . F | . . . . . # . | S . B . . . \ | . / . . . B . | s . B . S . . `],
-    ['a-crowded-sea', 'A crowded sea', 110, 'Four boats, two pieces of green glass, and mirrors everywhere.', 9,
-     String.raw`\ . S . . < . | . # . # / . . | . . . . . . B | F . . . / . . | f . . B . . \ | . \ . . \ . . | . B . . . . # | . / . . B . . | s . \ . . . / `],
-    ['all-hands', 'All hands', 120, 'Five boats, three pieces of green glass. Bring them all home.', 10,
-     String.raw`\ . . / / . . | . . # . . # . | . . . . . # . | . \ . S . . . | . . f . B . / | F . \ B . . . | . . . . v . B | B \ . . . . . | . . B \ s . S `],
+    ['split-the-light', 'Split the light', 90, 'Green glass sends the light two ways at once.', 2,
+     String.raw`. . # . . | . / . . / | . . . . . | . . . . . | . . B . . | . / . B . | > . s . / `],
+    ['half-and-half-2', 'Half and half', 150, 'Each half of the light has its own work to do.', 3,
+     String.raw`. B . . . . | . . . # . . | > . B \ . . | . / . \ . / | . B . . . . | . \ . S . \ | . . . # . . `],
+    ['the-straight-half', 'The straight half', 150, 'Turning green glass only moves one half. The other goes straight on, whatever you do.', 4,
+     String.raw`. . . v . . . | / . . . / . . | . . Z . . . # | / . s / . B / | # . . . . . . | . . / . . . / | . . . . B . . `],
+    ['one-mirror-two-beams', 'One mirror, two beams', 170, 'Both halves can use the same mirror, one on each side.', 5,
+     String.raw`# . \ . / . # | . . . / . < . | . . . . B . . | . B \ / / . . | . . . . . . . | . . / S \ . . | . . . . B . . `],
+    ['round-the-reef', 'Round the reef', 210, 'Two pieces of glass. Settle the first one before you worry about the second.', 5,
+     String.raw`\ B / . . . . | . # . . . # . | / . / . / . / | . . s . / . . | . . . # . . . | . . \ . \ . . | . . . B S . < | . # . . . # . | . . . . B . . `],
+    ['coral-garden', 'Coral garden', 230, 'Four boats, and no light to waste.', 5,
+     String.raw`. . . # . . . | . . . . . B . | . / . . / . # | B s . / . . . | . . / / / . . | . . . / . s B | # . / . B / . | . ^ . . . . . | . . . # . . . `],
+    ['three-ways-out-2', 'Three ways out', 230, 'Three pieces of glass. Which one does the light meet first?', 6,
+     String.raw`B . . . . . . | . / . / . / . | . . B s . . . | . B . . . . . | . . . s B . < | . # . . . # . | / . . s . . / | / . . / . . / `],
+    ['seal-rocks', 'Seal rocks', 260, 'One half of the light always gets away. Make sure it goes somewhere harmless.', 5,
+     String.raw`. . . f \ . . | \ . . S . . \ | . . . . . . B | B . . . . . # | . . \ \ \ # . | . . . . . . B | . . Z . . . . | \ . . S . . \ | . > . f Z . . `],
+    ['a-crowded-sea-2', 'A crowded sea', 240, 'If a boat stays dark, ask which half of the light should be there.', 7,
+     String.raw`. . B . . / . | . # . \ . s / | . . . B . . . | . / . . . . \ | . B . . . . . | \ . . . . \ . | . . . v . . . | \ S . / . # . | Z / . . B . . `],
+    ['all-hands-2', 'All hands', 280, 'Five boats. Turn one mirror for one of them and look what it does to the rest.', 5,
+     String.raw`# . . B . . . | . . f . . . / | . / . B . / . | . . . . . . . | / S . / . S / | . . . . B . . | S / . ^ . \ B | / . . . f . . | . . B . . . # `],
   ] },
   { id: 'nets', name: 'The Old Nets',
-    log: 'The net folk tie their rafts together so nothing drifts off. Turn one mirror and its neighbour turns too.',
+    log: 'The net folk tie their rafts together so nothing drifts off. Turn one mirror and its neighbor turns too.',
     levels: [
-    ['tied-together', 'Tied together', 60, 'These mirrors share a rope. Turn one and the other turns too.', 2,
-     String.raw`. . . . . B . | . . . . # . . | . \1 . . . . < | . . . . . . . | . . . . . . . | . . # . . . . | . . . . . . . | . /1 . . . \ . | . . . . . . . `],
-    ['one-pull-two-turns', 'One pull, two turns', 60, 'One tap turns both ends of the rope, and tonight you need both.', 3,
-     String.raw`\ . . /1 . . \ | . . . B . . . | / . . . . . /1 | . . . . # . . | . . . ^ . . . | . # . . . . . | . . . . . . . | . . # . . . . | . . . . . . B `],
-    ['two-ropes', 'Two ropes', 65, 'Two ropes out tonight. The knots show which mirrors go together.', 4,
-     String.raw`. # . . # . . | . . . . . . . | B . . . . . . | . . \1 . . . . | / . . B . /2 . | . . # . . . . | \ . . . < . . | . . . . . . . | /1 . . . . \2 . `],
-    ['three-on-a-rope', 'Three on a rope', 65, 'Three mirrors, one rope. They all turn or none of them do.', 4,
-     String.raw`. . B . /1 . . | . . . . . . . | . \1 . . \1 . . | . . . . . . # | . B . . . . . | . . . . . # . | . . . # . . . | > . . . / . . | . / . . \ . . `],
-    ['rope-and-stone', 'Rope and stone', 75, 'Some of these turn together. Some of them never turn at all.', 5,
-     String.raw`\1 . . F . . . | . . . . . . . | . \1 . . B . /2 | . . . F . < . | . . # . . . B | / . . / . \2 . | . B . . . . . | . . . . # . . | . . . / . . f `],
-    ['green-glass-old-rope', 'Green glass, old rope', 80, 'The green glass is tied up with everything else.', 5,
-     String.raw`. . . . /1 . . | S2 . /1 . . . . | . . B . . . . | / . . . < . . | . . B # . . . | . . . . . . # | \ . \2 . . . . | . # . . . . . | / . . . . B . `],
-    ['loose-ends', 'Loose ends', 90, 'One end of each rope is only there to get in your way.', 6,
-     String.raw`. \2 . . . . . | . /1 . \1 . . /2 | . . . . . . . | B . . . . . . | . . # . . . . | / . . . . . \ | . . . B . v . | # . . . . . . | . . . / . \ / `],
-    ['slack-water', 'Slack water', 85, 'Three ropes, three boats, and not much slack.', 6,
-     String.raw`. \2 . . / . . | . . \3 . . . . | . / . . B . /2 | . . . . . /1 . | . \3 . . \ . \1 | . . . . . # . | . B . . . . # | . . . . . # . | . B . . ^ . . `],
-    ['the-long-net', 'The long net', 90, 'Four mirrors on one rope. Work out what they all want.', 6,
-     String.raw`\ . / . . . . | . . . . # . . | . . . B . . # | . f / . . < . | . . . . . . . | / . S . . . /1 | . B . B . . . | . . . /1 . . \1 | . . . . /1 . . `],
-    ['cats-cradle', 'Cat’s cradle', 100, 'Ropes, glass and four boats. Pull gently.', 7,
-     String.raw`\ . . . /2 \ B | . . /2 . . . . | . . . . . B . | S3 . . B . . / | . . # . . . . | . > . . . /1 f | . . # . . . . | s3 . . . . \1 . | . . B . \ . . `],
+    ['tied-together', 'Tied together', 80, 'These two mirrors share a rope. Turn one and the other turns too.', 2,
+     String.raw`. . . # . | . > . . \1 | . . . B . | / . . . /1 | . . . . . | / . . \ . `],
+    ['against-the-grain', 'Against the grain', 130, 'Two on a rope don’t have to lean the same way.', 3,
+     String.raw`. B . . . . . | . . . v . . . | . /1 . . . \2 . | . \1 . \ . /2 . | . . . B . . . | . . . . . . . | # \ . \ . \ # `],
+    ['rope-work', 'Rope work', 180, 'Three ropes. A turn that helps here may hurt over there.', 5,
+     String.raw`B / B . B /3 . | . . . \ . . /3 | . . . . . . . | /1 /1 . / . \2 /2 | # . . . . . . | . . . \ . . < | . \ . . . \ . `],
+    ['three-on-a-rope-2', 'Three on a rope', 200, 'Three mirrors on one rope. Settle that rope first.', 6,
+     String.raw`. . . . . . B | \ . / \ \ # . | . . B . . . . | . . . . . . . | \ . / /1 /1 . \1 | . . . . . . . | . . . B . . . | . # / . / . \ | . . . ^ . . . `],
+    ['rope-and-stone', 'Rope and stone', 220, 'What the stones won’t give, the ropes have to.', 5,
+     String.raw`. . . B . . v | . # . . . # . | f . . f . . f | . / . . . / . | \1 \1 . . B / / | . /2 B \ . / . | . . . . . . . | /2 . . \ . . \ `],
+    ['loose-ends', 'Loose ends', 210, 'Not everything on a rope matters. Look for the end that does.', 5,
+     String.raw`. . . # . . . | . . \ \1 /1 . . | . . . . B . . | B \ . / . \ . | . \ . . . \2 < | . / . / . \2 . | . . . . B . . | . . \3 /3 \ . . | . . . # . . . `],
+    ['the-seal-in-the-net', 'The seal and the net', 220, 'Two seals are asleep between the ropes. Pull gently.', 6,
+     String.raw`# . . Z . . . | \ . . . . \3 . | . . . \1 B /3 / | . v . . . . . | . \ . S1 . / . | . . . B . . . | / /2 . / . Z . | . /2 . . B . \ | . . . . . . # `],
+    ['slack-water', 'Slack water', 260, 'When both ends of a rope are in the light, only one way of it can be right.', 5,
+     String.raw`. . . / < . . | . . / . / . . | . / B S2 . / . | . B . . . . . | # . /2 /1 / . # | . . \1 . / . . | . /1 . / . / B `],
+    ['the-long-net', 'The long net', 270, 'Five mirrors on one rope, so there are only two ways to have them. Try to rule one out.', 6,
+     String.raw`. . . . . . B | \1 . . \ > \ . | . \1 B . . . \ | . . . . . . B | \ \ . S1 . \ \ | . . . . . . . | \ . B . . \1 . | . \ . \ . . \1 `],
+    ['cats-cradle', 'Cat’s cradle', 310, 'Four ropes. Find the one the light meets first and pull on that.', 6,
+     String.raw`. . . B . . . | / . . / . . /2 | Z . . / . < . | / . . s B . \2 | . / . . . /1 . | . . B s1 . . . | B . . . . . . | /3 \3 . / . \4 /4 | . # . . . # . `],
   ] },
   { id: 'painted', name: 'Painted Water',
     log: 'Festival week. There are paper lanterns everywhere, and half the boats will only follow a red light or a blue one.',
     levels: [
-    ['red-sky-at-night', 'Red sky at night', 70, 'A red flag wants red light. Send the beam through the red glass.', 3,
-     String.raw`# . . . . . . | . . . v . . . | . . . . . . . | . . . r . . . | . . . . . . . | . . . / . . / | . # . . . . . | . . . . R . \ | . . . . . . . `],
-    ['the-blue-hour', 'The blue hour', 70, 'Most boats take any light. The blue one only takes blue.', 4,
-     String.raw`. . . . . . . | . # . . . . . | . . . U . / . | \ . . . . . . | . # . . . . . | . . . . . B # | \ . u . < . . | . . . . . . . | / . . . . \ . `],
-    ['one-of-each', 'One of each', 80, 'Split the light, then give each boat what it asks for.', 5,
-     String.raw`. . . . # v . | U . . . . . . | . . . . . . # | / . u . . S . | . R . / . . . | . . . . . r . | . . . . . . . | . . . / . \ . | . . . . . . . `],
-    ['the-last-glass', 'The last glass', 75, 'Light keeps the tint of the last glass it went through.', 5,
-     String.raw`. \ . . / . . | . . . . . . # | . . . . u . . | . . . # . . . | \ . U . . . . | . . . . R . . | . . . . r . . | / \ . . . # . | . . . . ^ . . `],
-    ['the-wrong-glass', 'The wrong glass', 80, 'Not every glass out here is one you want.', 5,
-     String.raw`. . . . . . r | . \ . \ . / . | . . . . . . . | . . > . r . / | . # . . . . . | r . . R . . . | . . . . . . . | . # . . . R . | . . . / . . \ `],
-    ['painted-ropes', 'Painted ropes', 85, 'Ropes and painted glass together. One thing at a time.', 5,
-     String.raw`. U . U . . / | . . . . v . . | . . . . . . u | . . . . . # . | . \1 . . . . s | . r . . . . . | . . \2 . . . . | R \2 . . /1 . \ | . . . . . # . `],
-    ['stained-glass', 'Stained glass', 90, 'The mirrors in stone already point the right way. Start from them.', 6,
-     String.raw`. . \ . / . . | v . . # . . . | . . r . . . . | . \ . U . . . | u . . . . . . | . / . . / U F | . . R . . . . | F . . . S . f | . . . # . . . `],
-    ['twice-through', 'Twice through', 105, 'One piece of red glass, and the beam goes through it twice.', 7,
-     String.raw`# . \ . . . / | . . . \ . / . | # \ . r . . / | . . R . . R . | # . . . . . . | . . . . . . . | . . . . . v . | . . B . . . . | . / . s . f . `],
-    ['lantern-parade', 'Lantern parade', 105, 'Four boats out, and most of them are choosy. Check the flags first.', 7,
-     String.raw`\ . . . . U . | . . / . r . / | . . . R . . . | / . u . . . S | R . . . # . . | . . ^ . . . R | . . . . . . . | / . . s . . \ | . . . \ . # . `],
-    ['the-painted-fleet', 'The painted fleet', 115, 'Five boats, and every flag means it.', 8,
-     String.raw`. \ . . R . / | . . . . # . . | . . \ . . / . | . . . . . . R | # . . v . u . | f B S1 . r . S | . . . . . U . | . B . . . . . | / . . \ . /1 . `],
+    ['red-sky-at-night', 'Red sky at night', 80, 'Red glass paints the light red. A boat with a red sail won’t follow anything else.', 2,
+     String.raw`/ . \ . # | . . . . . | . . r . . | / . . / . | . . ^ . . | . . . R . `],
+    ['the-blue-hour-2', 'The blue hour', 160, 'Blue light for the blue sail. The other boat isn’t fussy.', 4,
+     String.raw`# / . / . \ # | . B . . . . . | . . . u . . . | . / . / . \ . | . U . . . . . | . / . . . / . | . . . ^ . . . `],
+    ['the-last-glass', 'The last glass', 190, 'Light keeps the color of the last glass it went through.', 5,
+     String.raw`. . . . v . . | . . \ . \ u \ | \ . \ r R . \ | \ U \ . \ . . | . . . . . . # `],
+    ['two-flags', 'Two flags', 110, 'Two sails, two colors. This boat wants red light and blue light, both at once.', 2,
+     String.raw`. . . . . | . . \ . V | . . u . r | > . s . \ | . . . . . | . . \ . / `],
+    ['the-wrong-glass', 'The wrong glass', 210, 'Three pieces of glass. Watch which one comes last.', 4,
+     String.raw`. \ . \ . \ . | . . . r . . . | . . . u . . . | # \ R . R \ # | . . . . . U . | . / . \ . / . | . . . r . . . | . \ . . . / . | . . . ^ . . . `],
+    ['stained-glass-2', 'Stained glass', 240, 'One beam in, two colors out, and a boat that wants both.', 4,
+     String.raw`. . . / . < . | # / . s . / # | . . . u . . . | . . . U . . . | . F / . / f . | . . . r . . . | . . . . R . . | . V / / / . . `],
+    ['twice-through', 'Twice through', 240, 'The same glass can paint the light twice, coming from two sides.', 5,
+     String.raw`. . \ / / . . | . . . u . . . | / . / . / . / | . . . r . . . | . . \ s \ . . | . . . R . . . | ^ . # . # . . | . . . R . . . | . V . / . . . `],
+    ['quiet-colors', 'Quiet colors', 270, 'Seals mind colored light just as much.', 6,
+     String.raw`. # / u / # | . . . v . . | . . . . U . | . / . s . / | . . . B . . | . R . . . . | . . . r . . | Z / / / / / | . . . Z . . `],
+    ['lantern-parade', 'Lantern parade', 290, 'Two boats want both colors. That is four visits to plan.', 6,
+     String.raw`. / . / R / . | . . . . . . . | . . . r . . . | . V . U . . . | / . . s . . / | / / . V . / / | . . . u . . . | > . . / . . . | . # . . . # . `],
+    ['the-painted-fleet-2', 'The painted fleet', 330, 'Five boats. Work out who needs what before you turn a thing.', 6,
+     String.raw`. . . # . . . | . \ . S . \ . | . . . U . . . | . . . u . U . | / \ . r . / / | . . . . . R . | . ^ . R . . . | \ . . S . . / | . f V \ . f . `],
   ] },
   { id: 'whale', name: 'Whale Road',
     log: 'Snow tonight, and company. The whale moves every time a mirror does. We’ve agreed to work around each other.',
     levels: [
-    ['a-visitor', 'A visitor', 75, 'Every time you turn a mirror, the whale swims to its other spot. Light can’t get past it.', 3,
-     String.raw`. \ . / . . . | . . . . . . . | . / . . < . . | . . # . . . . | . . . W . . . | . . . . . . . | . . . . . # . | . . . B . . . | . . . . . . w `],
-    ['make-way', 'Make way', 75, 'The bubbles show where the whale will come up next.', 4,
-     String.raw`. . . # . . . | W . B . . . . | . . . . # . . | . v . . . . / | . . . . # . . | . . B . . . . | . \ . w . . / | . . . . . . . | . . / . . . \ `],
-    ['good-manners', 'Good manners', 85, 'If the whale is in the way, turn a mirror the light doesn’t need.', 5,
-     String.raw`. . . . v . . | . . . . . . . | . . B . . . \ | . . . . . w . | . # . . . . . | \ . W . \ . / | . # . . . . . | . . B . . . . | / . \ . . . . `],
-    ['a-rope-and-a-whale', 'A rope and a whale', 85, 'A rope turns two mirrors, but the whale only moves once.', 5,
-     String.raw`\2 . . . W . /1 | . . # . . . . | . \ . . . . \1 | /2 . . B . B . | . . . . . w . | . / . < . . . | . . # . . . . | . . . . . . . | . \ . . . . . `],
-    ['whale-and-stone', 'Whale and stone', 90, 'Nothing here moves except the mirrors, the whale and the clock.', 6,
-     String.raw`. . . v . . . | \ . \ . / . . | . # . . . . . | . . . . B . . | . . . . / . F | \ w . f . W . | . . . . . . . | . . B . # . . | F . . . . . \ `],
-    ['deep-green', 'Deep green', 100, 'Both halves of the light have to miss the whale.', 6,
-     String.raw`. . v . . . . | \ . . B w . B | . . . . . . . | S . / . . . / | . . . # . . . | / . . . . . \ | . . B . . . . | \ . . . # . . | . . . . . W . `],
-    ['whale-song', 'Whale song', 105, 'Painted glass, green glass, and one very large neighbour.', 6,
-     String.raw`\ . / . U . / | . . . . . # . | . . . . . . U | . . \ . < . . | . . \ . . . . | . . . . . . u | r . . . . . . | . W . . . . . | s . R . . w \ `],
-    ['under-a-bright-sky', 'Under a bright sky', 120, 'Four boats under a bright sky, and the whale wants to see too.', 8,
-     String.raw`B . . . # . . | . . . \ . . / | / . B . . / . | . . . . . B . | . . . B # . . | . . . \ . S . | . W f . < . . | . . . . . . . | \ . / . w . \ `],
-    ['tail-first', 'Tail first', 125, 'Work back from the boats, then count your turns. The whale is counting too.', 8,
-     String.raw`. . . B . . . | . # . . # . B | . v . . . . . | . . . w . B s | . . . . . . . | . s . B / . . | . . . /1 . / . | W . / . /1 . \ | . \ . . . \ . `],
-    ['the-whales-own-road', 'The whale’s own road', 130, 'One turn here is only for the whale.', 8,
-     String.raw`. /1 . . B . / | . . . \1 . . . | \ . . / . . r | . . . . R . . | . S . \ . # w | . . . / . . . | / . B . / . f | W . . . B . . | . ^ . . . . . `],
+    ['a-visitor', 'A visitor', 90, 'The whale stops the light. It swims to the bubbles every time you turn a mirror, and back again.', 2,
+     String.raw`W . . . . | . . B . . | . . . . . | \ . . . \ | . . w . . | . . . . ^ | \ . \ . . `],
+    ['make-way-2', 'Make way', 170, 'All the mirrors right and the whale in the way? Count your turns: odd or even?', 4,
+     String.raw`. # . . . . . | / . . \ . / . | . . . . . B . | . . > \ w . / | . . . B . . . | W \ . \ . . \ | . . . . . # . `],
+    ['good-manners-2', 'Good manners', 200, 'If the whale needs one more turn, give it one the light won’t notice.', 5,
+     String.raw`. w . \ . . . | # . . . . . . | . . . / . . / | \ . . / . B / | / . . \ < . . | . . . . . . # | B W . \ . . . `],
+    ['in-the-whales-shadow', 'In the whale’s shadow', 240, 'A whale in the way is not always bad news. Ask the seal.', 4,
+     String.raw`. . . v . . # | . B . . . . . | / . . s . / . | / . B / . . / | . / . . . . / | w . . W . . . | # . . Z . . . `],
+    ['a-rope-and-a-whale-2', 'A rope and a whale', 240, 'A rope turns two mirrors, but the whale only counts one turn.', 4,
+     String.raw`. . / . W \ . | . . . . . . . | . . . \ \ . . | . . . . B . . | # / . S2 . \2 # | . . . . . ^ . | . . \1 /1 . w B | . . . . B . . | . / . . \ . . `],
+    ['deep-green-2', 'Deep green', 260, 'Both halves of the light have to miss the whale.', 6,
+     String.raw`. . W . . . v | . \ . . . / . | . . B . . B . | B . . . B . . | / . S . s . / | . . . . w . . | . \ / . / \ . | . . # . # . . `],
+    ['whale-song-2', 'Whale song', 270, 'Red, blue, green, and one very large neighbor.', 4,
+     String.raw`\ . . \ . . \ | \ . . S . . \ | w . . . . . . | . . . u . . W | . . . V . . . | . . . r . . . | \ . U \ R . \ | . . . . . . . | . . . # . . ^ `],
+    ['under-a-bright-sky-2', 'Under a bright sky', 330, 'Too much light, and seals trying to sleep. The whale can help.', 4,
+     String.raw`Z . \ . B . . | W . . . . . . | B . . # . . . | . \ . . S . \ | . F \ \ \ F . | \ . S . B \ . | . . . . w . . | . . . . . . Z | . . ^ . \ . . `],
+    ['tail-first-2', 'Tail first', 330, 'Work back from the boats, then count your turns. The whale is counting too.', 6,
+     String.raw`. . . . . W # | / . . / . . . | . . . . . . B | B / . s1 . B / | . . B /1 . . . | / . . s w / . | . . . . . . . | . . . / . / / | # ^ . . . . . `],
+    ['the-whales-own-road-2', 'The whale’s own road', 340, 'One turn tonight is only for the whale.', 5,
+     String.raw`. . /1 \1 . . . | . . . B . . . | / W . . R . . | / . s . / R . | . . . r . . . | B . / . s . / | . > . . . . / | w . . . . . . | Z . . / / # . `],
   ] },
   { id: 'storm', name: 'Twin Lights',
     log: 'There’s a second light across the water, and somebody is keeping it. The barometer has never been this low.',
     levels: [
-    ['two-keepers', 'Two keepers', 80, 'There’s a second lighthouse, and someone is awake in it. Use both beams.', 4,
-     String.raw`\ . / . . . . | . . . . . . B | . # . . . . . | . . . . > . \ | . . . . . . . | . . . # . . . | ^ . . . . . . | . . / . . B . | . . . . . . . `],
-    ['from-both-shores', 'From both shores', 90, 'Neither light can reach every boat alone.', 6,
-     String.raw`. \ . / . . . | . . . . . B . | > . . \ . . . | . . . . . . B | . . . > . \ . | . / . . B . \ | . . . # . \ . | . # . . . . . | . . . . . . # `],
-    ['tug-of-war', 'Tug of war', 85, 'Some of these ropes run from one light’s mirrors to the other’s.', 5,
-     String.raw`. . . # . . . | . . . . . # v | . \ . . /3 . . | . . . . . . . | . /2 . < . . . | \ . . . . . \3 | . /2 . . B . . | /1 . . B . . B | . . . . \1 . . `],
-    ['let-them-cross', 'Let them cross', 90, 'Let the beams cross. They don’t mind.', 6,
-     String.raw`# . . . . . . | . . . . . # . | . . . B . . / | . . v . . . . | \ . . B . . \ | . \ . . . < . | / . \ . / . . | . B . . . . . | . . # . . . . `],
-    ['bolted-twice', 'Bolted twice', 85, 'Two lights, and the stones haven’t moved an inch.', 6,
-     String.raw`. f . / # . . | . . \ . . . / | # . . . . . . | . . B . f . f | . / . . . / . | v . . . . . . | . . . ^ . . . | . . . . . B . | F . B . \ . . `],
-    ['red-light-blue-light', 'Red light, blue light', 90, 'One beam for red, one for blue.', 6,
-     String.raw`. # . \ . / . | . . R . . . . | \ r . . . . < | . . . U . . . | . . R . . . . | . . . U . . . | / . \ . . . . | . > . u . \ . | . . . . # . . `],
-    ['green-on-both-sides', 'Green on both sides', 110, 'Each light has its own green glass.', 7,
-     String.raw`. # . . . . . | > . . s . . / | . . . . . / . | . B . . . B \ | / . . . < . . | . . . / . / . | . . # . . . . | . B . . . \ . | s . . . B . . `],
-    ['room-for-a-whale', 'Room for a whale', 115, 'Two beams to keep clear of one whale.', 7,
-     String.raw`\ . . . . . B | . . \ . < . . | . \ . . . B . | . W . . . . # | . / . . . \ . | B . . . . . . | . . . . # . . | . w . . . ^ . | s . \ / . . . `],
-    ['everything-you-know', 'Everything you know', 115, 'Five boats, both lights, and everything you’ve learned.', 7,
-     String.raw`. R . . \1 . /1 | . r . # . . . | . . \ . B . \ | . ^ . . . U . | S . . U . \ . | . . . # . . . | F . s . . . /2 | . . . . U . . | . > . u . . \2 `],
-    ['the-great-storm', 'The great storm', 145, 'Six boats, both lights, and the worst night in the log. Hold on until morning.', 9,
-     String.raw`. . . . w . . | > . . s . / # | f . B . / . . | . . S / . u . | . # . . . U . | W . /1 . B . / | . . . r . U . | /1 . B . . / \ | . . . R ^ . . `],
+    ['two-keepers', 'Two keepers', 90, 'There’s a second lighthouse, and someone is awake in it. Use both beams.', 3,
+     String.raw`. . . . v | . v . . . | \ . B . . | . . . B . | \ . . . / | . / . \ . `],
+    ['let-them-cross-2', 'Let them cross', 200, 'Let the beams cross. They don’t mind, and now and then they share a mirror.', 4,
+     String.raw`. / / / . . | . . B . . . | . / . / . < | # / . / # . | . . B . . . | . . . B . . | . . / . . < `],
+    ['the-bell-and-the-shutter', 'The bell and the shutter', 90, 'Light on the bell opens the shutter. One keeper holds it open for the other.', 2,
+     String.raw`. . B . . | . . . . . | . . . b . | . . g . . | / . . . < | . > . \ . | \ . \ . . `],
+    ['hold-the-door', 'Hold the door', 240, 'The bell has to stay lit. Which beam can be spared for it?', 5,
+     String.raw`B . / b / . . | . . . . . . . | . . . . B . . | . . . / . < . | . > / / / . . | . . . B . . . | . . . g . . . | # . / / / . # | . . . g . . . `],
+    ['tug-of-war-2', 'Tug of war', 270, 'Two lights, three ropes. Pull one and see which beam moves.', 5,
+     String.raw`. . . . . . # | B . . . . . . | / . . /1 v . . | . . /3 /1 / B / | B . . . . . . | / B /3 /2 / . . | . . . /2 . . / | . . . . . . . | # . ^ . . . . `],
+    ['red-light-blue-light-2', 'Red light, blue light', 300, 'Two keepers, two colors, and one boat that wants them both.', 4,
+     String.raw`. . . v . . . | . # . . . # . | . \ . r V \ . | . . . u . . . | . U . . . . . | > \ . S . \ R | . . . . . B . | . \ . . . \ . | . . \ \ \ . . `],
+    ['green-on-both-sides-2', 'Green on both sides', 300, 'Green glass, a bell and a seal. Give every half of the light a job.', 5,
+     String.raw`. . . / B . # | . . . . . . v | . / . s . . / | . . . B . . . | v / . b . / . | . . . . . . g | / . . s . / . | . . . . . . B | # . B / . Z . `],
+    ['room-for-a-whale-2', 'Room for a whale', 320, 'Two beams, one whale, and a seal that would rather have the whale in the way.', 4,
+     String.raw`. . . . B . . | . . Z . . . . | # . W \ s / . | . / . . / . . | . B . \ . . < | B . \ . B / . | . / . \ . . # | . . ^ . . . . | . . . . . w . `],
+    ['everything-you-know-2', 'Everything you know', 350, 'A rope, paint, green glass, a bell and a seal. Start with the bell.', 5,
+     String.raw`. v . # . V . | / . Z \1 . . /1 | . . . g . . . | B . . r . . R | . . . . . . . | / s . u . s \ | . . . b . . . | . \ U \ . / . | . . . \ < . . `],
+    ['the-great-storm-2', 'The great storm', 440, 'The worst night in the log. Five boats, a seal, a whale, and more time than it feels like. Hold on until morning.', 4,
+     String.raw`. / . B . /2 . | \ . w b . . /2 | . . . B . . . | /1 S1 . r . s \ | . . . g . . R | . R . \ < . W | . . . B . . . | . ^ . . . . . | . \ . / . / Z `],
   ] },
 ];
 const LEVELS = CHAPTERS.flatMap((chapter, c) => chapter.levels.map(([id, name, seconds, hint, taps, map], n) => ({ id, name, seconds, hint, taps, map, chapter: c, n })));
 const FIRST_24 = ["first-light","pass-it-on","the-long-way-round","two-on-one-beam","set-in-stone","red-herrings","split-the-light","the-big-one","mirror-by-mirror","rock-garden","bolted-down","crossing-paths","both-faces","half-and-half","three-in-a-line","false-friends","four-boats","round-trip","corner-to-corner","all-but-one","every-mirror-counts","three-ways-out","a-crowded-sea","all-hands"]; // the order of the levels in the first version, for old saves
+// The second version's levels, chapter by chapter. Most of them are other puzzles now, so their stars don't count, but a chapter somebody had sailed to stays open.
+const SECOND_70 = [
+  'first-light pass-it-on the-long-way-round two-on-one-beam mirror-by-mirror rock-garden three-for-supper crossing-paths both-faces round-the-bay',
+  'set-in-stone red-herrings stone-stairs bolted-down narrow-channel three-in-a-line both-sides-of-the-stone false-friends round-trip the-old-keepers-puzzle',
+  'split-the-light half-and-half the-big-one four-boats all-but-one corner-to-corner every-mirror-counts three-ways-out a-crowded-sea all-hands',
+  'tied-together one-pull-two-turns two-ropes three-on-a-rope rope-and-stone green-glass-old-rope loose-ends slack-water the-long-net cats-cradle',
+  'red-sky-at-night the-blue-hour one-of-each the-last-glass the-wrong-glass painted-ropes stained-glass twice-through lantern-parade the-painted-fleet',
+  'a-visitor make-way good-manners a-rope-and-a-whale whale-and-stone deep-green whale-song under-a-bright-sky tail-first the-whales-own-road',
+  'two-keepers from-both-shores tug-of-war let-them-cross bolted-twice red-light-blue-light green-on-both-sides room-for-a-whale everything-you-know the-great-storm',
+].map(ids => ids.split(' '));
 
-/* ---------- The level maker. Builds a solved board around a beam, then turns the mirrors away. ----------
-   Used for The Long Watch and Tonight's Storm. The same seed always gives the same level. */
+/* ---------- The level maker. Builds a solved board around a beam, then turns some of the mirrors away. ----------
+   Used for The Long Watch and Tonight's Storm. The same seed always gives the same level. Its levels keep the rule the
+   chapters keep: some mirrors start out right, so tapping every one of them never wins. */
 const seeded = seed => () => {
   seed = seed + 0x6D2B79F5 | 0;
   let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
@@ -615,10 +629,16 @@ const seeded = seed => () => {
 };
 const near = (i, j) => Math.abs(i % COLS - j % COLS) + Math.abs((i / COLS | 0) - (j / COLS | 0));
 
-/* recipe: mirrors, fixed, splitters on the beam; extras: mirrors off it; red, blue: glass floats; rocks; boats;
-   ropes: [2, 3] ties two mirrors and then three; whale; lights; taps: [fewest, most] */
+const offLine = (k, i, j) => { // how far square k is from a rope between i and j
+  const ax = i % COLS, ay = i / COLS | 0, bx = j % COLS - ax, by = (j / COLS | 0) - ay, px = k % COLS - ax, py = (k / COLS | 0) - ay;
+  const along = Math.min(1, Math.max(0, (px * bx + py * by) / (bx * bx + by * by)));
+  return Math.sqrt((px - bx * along) ** 2 + (py - by * along) ** 2);
+};
+
+/* recipe: mirrors, fixed, splitters on the beam; extras: mirrors off it; red, blue: glass floats; rocks; boats; seals;
+   ropes: [2, 3] ties two mirrors and then three; whale; lights; door: a bell and the shutter it opens; taps: [fewest, most] */
 function draft(recipe, random) {
-  const { mirrors, fixed = 0, splitters = 0, extras = 0, red = 0, blue = 0, strays = 0, rocks = 0, boats, ropes = [], whale, lights = 1 } = recipe;
+  const { mirrors, fixed = 0, splitters = 0, extras = 0, red = 0, blue = 0, strays = 0, rocks = 0, boats, ropes = [], whale, door, lights = 1 } = recipe;
   const rnd = n => random() * n | 0, pick = list => list[rnd(list.length)];
   const mix = list => { for (let i = list.length; i > 1;) { const j = rnd(i--); [list[i], list[j]] = [list[j], list[i]]; } return list; };
   const at = Array(CELLS).fill(null), glow = Array.from({ length: CELLS }, () => []); // what stands on a square, which colours cross it
@@ -689,6 +709,8 @@ function draft(recipe, random) {
     at[i] = { ch: pure && (spots.indexOf(i) < colours.length || random() < .7) ? ' RU'[tint] : 'B' };
   }
 
+  if (door) for (const ch of 'bg') { const i = pick(all.filter(i => !at[i] && spots.every(j => near(i, j) > 1))); if (i == null) return; at[i] = { ch }; } // judge() finds out whether they do anything
+
   // Off the beam: the whale, extra mirrors, stray glass, rocks
   const dark = (gap = 0) => [...at.keys()].filter(i => !at[i] && !glow[i].length && (!gap || at.every((p, j) => !p || near(i, j) > gap)));
   let pod = null;
@@ -703,14 +725,7 @@ function draft(recipe, random) {
 
   // Ropes tie mirrors that are not too far apart, with clear water between them
   const loose = mix([...at.keys()].filter(i => at[i] && (at[i].kind === 'm' || at[i].kind === 's')));
-  const clear = (i, j) => {
-    const ax = i % COLS, ay = i / COLS | 0, bx = j % COLS - ax, by = (j / COLS | 0) - ay, long = Math.hypot(bx, by);
-    return long < 5.5 && at.every((p, k) => {
-      if (!p || k === i || k === j) return true;
-      const px = k % COLS - ax, py = (k / COLS | 0) - ay, along = Math.min(1, Math.max(0, (px * bx + py * by) / long / long));
-      return Math.hypot(px - bx * along, py - by * along) > .55;
-    });
-  };
+  const clear = (i, j) => (i % COLS - j % COLS) ** 2 + ((i / COLS | 0) - (j / COLS | 0)) ** 2 < 30 && at.every((p, k) => !p || k === i || k === j || offLine(k, i, j) > .55);
   for (let r = 0; r < ropes.length; r++) {
     const tied = [loose.pop()];
     while (tied[0] != null && tied.length < ropes[r]) {
@@ -726,86 +741,100 @@ function draft(recipe, random) {
 const token = p => !p ? '.' : p.ch || { m: '/\\', f: 'fF', s: 'sS' }[p.kind][p.lean === '/' ? 0 : 1] + (p.rope || '');
 const TURNED = { '/': '\\', '\\': '/', s: 'S', S: 's' };
 
-// Try every combination on a draft, then pick the start that is furthest from an answer
+// Try every combination on a draft, find beds for the seals, then pick a start: some mirrors right, some wrong, and no lazy way through
 function judge({ tokens, pod }, recipe, random) {
-  const board = parse({ map: asMap(tokens) }), n = board.groups.length, wins = [], lit = [], hits = board.groups.map(() => 0);
+  const map = tokens.slice(), board = parse({ map: asMap(map) }), n = board.groups.length, all = 1 << n, hits = board.groups.map(() => 0), beams = [], part = [], groups = {};
   if (pod) board.whale = [pod[1], pod[0]]; // solved: the whale is out of the way
-  const most = 1.5 * (1 << (recipe.extras || 0));
-  for (let combo = 0; combo < 1 << n; combo++) {
-    const leans = leansAfter(board, combo), beam = trace(board, leans, bits(combo));
-    if (allHome(board, beam)) { if (wins.push({ combo, leans, beam }) > most) return; }
-    board.groups.forEach((group, g) => { if (group.some(i => beam.struck.has(i))) hits[g]++; });
-    lit.push(beam.lit.size);
+  board.groups.forEach((group, g) => group.forEach(i => { groups[i] = g; }));
+  const met = beam => new Set([...beam.struck].map(i => groups[i]).filter(g => g != null));
+  if (n > 7) { const seen = new Set(); for (let k = 0; k < 40; k++) for (const g of met(trace(board, leansAfter(board, k * 0x9e35 & all - 1)))) seen.add(g); if (seen.size < n) return; } // a quick look first: most drafts fail here
+  let wins = [];
+  for (let combo = 0; combo < all; combo++) {
+    const beam = trace(board, leansAfter(board, combo), bits(combo)), on = met(beam);
+    beams.push(beam); part.push(1 / (1 << n - on.size)); for (const g of on) hits[g]++; // part: summed over all combinations, this counts the ways the light can run
+    if (beam.lit.size === board.boats.length && wins.push(combo) > 48) return;
   }
-  if (!wins.length || hits.some(h => h < (1 << n) * .04)) return; // a mirror the light can hardly ever reach is just clutter
-  if (recipe.test && !recipe.test(board, wins)) return;
-  const answers = new Set(wins.map(w => board.taps.map(i => (w.beam.struck.has(i) ? w.leans[i] : '.')).join(''))).size;
+  if (!wins.length || hits.some(h => h < all * .04)) return; // a mirror the light can hardly ever reach is just clutter
+  if (recipe.door && wins.some(w => shine(board, leansAfter(board, w), bits(w), false).lit.size === board.boats.length)) return; // the shutter has to matter
+
+  // A seal sleeps where one answer is dark and the near misses are bright
+  if (recipe.seals) {
+    const cross = beam => { const on = new Set(); for (const r of beam.runs) for (let x = r.x0, y = r.y0; x !== r.x1 || y !== r.y1;) { on.add(y * COLS + x); x += DX[r.dir]; y += DY[r.dir]; } return on; };
+    const dark = cross(beams[wins[random() * wins.length | 0]]), close = beams.filter(b => b.lit.size >= board.boats.length - 1).slice(0, 160).map(cross), count = Array(CELLS).fill(0);
+    for (const on of close) for (const i of on) count[i]++;
+    const lines = board.groups.flatMap(g => g.slice(1).map((j, k) => [g[k], j])), front = board.lights.map(i => i + DX[board.cells[i].dir] + DY[board.cells[i].dir] * COLS);
+    for (let k = 0; k < recipe.seals; k++) {
+      let bed = -1; for (let i = 0; i < CELLS; i++) if (map[i] === '.' && !dark.has(i) && !front.includes(i) && !lines.some(l => offLine(i, ...l) < .56) && board.seals.every(j => near(i, j) > 1) && count[i] > (bed < 0 ? close.length * .08 : count[bed])) bed = i;
+      if (bed < 0) return; map[bed] = 'Z'; board.seals.push(bed); board.cells[bed] = PIECES.Z;
+    }
+    for (let combo = 0; combo < all; combo++) beams[combo] = trace(board, leansAfter(board, combo), bits(combo));
+    wins = wins.filter(w => !beams[w].awake.size);
+  }
+  if (wins.length > 2 << (recipe.extras || 0)) return;
+
+  const answers = new Set(wins.map(w => { const leans = leansAfter(board, w); return board.taps.map(i => (beams[w].struck.has(i) ? leans[i] : '.')).join(''); })).size, right = beams.map(b => b.lit.size - b.awake.size);
+  const once = board.groups.reduce((sum, g, k) => sum | (g.length & 1) << k, 0), from = combo => Math.min(...wins.map(w => bits(w ^ combo))), gap = n > 4 ? 2 : 1; // once: every mirror tapped once, which turns a rope of two back again
+  const greedy = combo => { const next = board.groups.map((_, g) => combo ^ 1 << g), top = Math.max(...next.map(c => right[c])); return top > right[combo] ? next.some(c => right[c] === top && greedy(c)) : from(combo) === 0; }; // does always taking the turn that lights the most get there?
   let best = null;
-  for (let combo = 0; combo < 1 << n; combo++) {
-    if (recipe.lit != null ? lit[combo] !== recipe.lit : lit[combo] > 1) continue;
-    let taps = 99, by = null;
-    for (const w of wins) { const t = bits(w.combo ^ combo); if (t < taps) { taps = t; by = w; } }
-    if (taps < recipe.taps[0] || taps > recipe.taps[1]) continue;
-    if (recipe.start && !recipe.start(board, wins, combo, by)) continue;
-    const touched = trace(board, leansAfter(board, combo), bits(combo)).struck.size;
-    const score = taps * 1.5 + Math.min(touched, 3) * .8 + random();
-    if (!best || score > best.score) best = { score, combo, taps };
+  for (let combo = 0; combo < all; combo++) {
+    if (right[combo] > (board.boats.length > 2 ? 1 : 0)) continue;
+    const taps = from(combo); if (taps < recipe.taps[0] || taps > recipe.taps[1] || from(combo ^ all - 1) < gap || from(combo ^ once) < gap || n > 4 && greedy(combo)) continue;
+    const score = Math.min(beams[combo].struck.size, 3) * .8 + random() * 2; if (!best || score > best.score) best = { score, combo, taps };
   }
   if (!best) return;
-  const out = tokens.slice();
-  board.groups.forEach((group, g) => { if (best.combo >> g & 1) for (const i of group) out[i] = TURNED[out[i][0]] + out[i].slice(1); });
-  if (pod) { const odd = bits(best.combo) & 1; out[pod[0]] = odd ? 'W' : 'w'; out[pod[1]] = odd ? 'w' : 'W'; }
+  board.groups.forEach((group, g) => { if (best.combo >> g & 1) for (const i of group) map[i] = TURNED[map[i][0]] + map[i].slice(1); });
+  if (pod) { const odd = bits(best.combo) & 1; map[pod[0]] = odd ? 'W' : 'w'; map[pod[1]] = odd ? 'w' : 'W'; }
   // Spread out reads better than bunched up
   const rows = new Set(), cols = new Set(); let touch = 0;
-  tokens.forEach((t, i) => {
+  map.forEach((t, i) => {
     if (t === '.') return;
     rows.add(i / COLS | 0); cols.add(i % COLS);
-    if (i % COLS < COLS - 1 && tokens[i + 1] !== '.') touch++;
-    if (i < CELLS - COLS && tokens[i + COLS] !== '.') touch++;
+    if (i % COLS < COLS - 1 && map[i + 1] !== '.') touch++;
+    if (i < CELLS - COLS && map[i + COLS] !== '.') touch++;
   });
-  const score = best.score + Math.log2((1 << n) / wins.length) * .8 - answers * 1.2 - touch * .45 + (rows.size + cols.size) * .4;
-  return { score, tokens: out, taps: best.taps, answers, wins: wins.length, combos: 1 << n };
+  const ways = part.reduce((a, b) => a + b, 0), almost = part.reduce((a, b, combo) => a + (right[combo] === board.boats.length - 1 ? b : 0), 0); // near misses make a level harder
+  return { score: best.score + Math.log2(ways / (answers + 1)) * 2 + Math.log2(1 + almost) - touch * .4 + (rows.size + cols.size) * .3, tokens: map, taps: best.taps };
 }
 const asMap = tokens => { const rows = []; for (let y = 0; y < ROWS; y++) rows.push(tokens.slice(y * COLS, y * COLS + COLS).join(' ')); return rows.join('\n'); };
 
-// The best of a fixed number of good boards, so every device makes the same one
+// The best of a fixed number of good boards, so every device makes the same one. It goes on past its tries until it has at least one.
 function makeLevel(recipe, seed, keep = 12, tries = 6000) {
   const random = seeded(seed);
   let best = null;
-  for (let t = 0, found = 0; t < tries && found < keep; t++) {
+  for (let t = 0, found = 0; found < (t < tries ? keep : 1); t++) {
     const plan = draft(recipe, random), level = plan && judge(plan, recipe, random);
     if (level) { found++; if (!best || level.score > best.score) best = level; }
   }
-  return best && { map: asMap(best.tokens), taps: best.taps };
+  return { map: asMap(best.tokens), taps: best.taps };
 }
 
-// The Long Watch, night by night. After the last one it goes round again from the tenth.
+// The Long Watch, night by night. After the last one it goes round again from the ninth.
 const NIGHTS = [
-  { at: 'harbour', mirrors: 2, rocks: 2, boats: 1, taps: [2, 2] },
-  { at: 'harbour', mirrors: 3, rocks: 3, boats: 1, taps: [2, 3] },
-  { at: 'harbour', mirrors: 4, rocks: 3, boats: 2, taps: [3, 4] },
-  { at: 'skerries', mirrors: 4, fixed: 2, rocks: 3, boats: 2, taps: [3, 4] },
-  { at: 'reef', mirrors: 3, splitters: 1, rocks: 2, boats: 2, taps: [3, 4] },
-  { at: 'nets', mirrors: 4, extras: 1, rocks: 3, boats: 2, ropes: [2], taps: [3, 4] },
-  { at: 'painted', mirrors: 4, red: 1, rocks: 2, boats: 2, taps: [3, 4] },
-  { at: 'whale', mirrors: 4, extras: 1, rocks: 2, boats: 2, whale: true, taps: [3, 4] },
-  { at: 'storm', mirrors: 4, rocks: 2, boats: 2, lights: 2, taps: [3, 4] },
-  { at: 'skerries', mirrors: 5, fixed: 3, extras: 1, rocks: 3, boats: 3, taps: [4, 5] },
-  { at: 'reef', mirrors: 5, splitters: 1, extras: 1, rocks: 3, boats: 3, taps: [4, 6] },
-  { at: 'nets', mirrors: 6, splitters: 1, extras: 1, rocks: 2, boats: 3, ropes: [2, 2], taps: [4, 5] },
-  { at: 'painted', mirrors: 5, splitters: 1, red: 1, blue: 1, rocks: 2, boats: 3, taps: [4, 6] },
-  { at: 'whale', mirrors: 5, splitters: 1, extras: 1, rocks: 2, boats: 3, whale: true, taps: [4, 6] },
-  { at: 'storm', mirrors: 6, splitters: 1, extras: 1, rocks: 2, boats: 3, lights: 2, taps: [5, 6] },
+  { at: 'harbour', mirrors: 4, rocks: 2, boats: 1, taps: [2, 2] },
+  { at: 'harbour', mirrors: 5, rocks: 3, boats: 2, taps: [2, 3] },
+  { at: 'skerries', mirrors: 5, fixed: 1, rocks: 2, boats: 1, seals: 1, taps: [2, 3] },
+  { at: 'reef', mirrors: 5, splitters: 1, rocks: 2, boats: 2, taps: [2, 4] },
+  { at: 'nets', mirrors: 6, extras: 1, rocks: 2, boats: 2, ropes: [2], taps: [2, 4] },
+  { at: 'painted', mirrors: 5, extras: 1, red: 1, rocks: 2, boats: 2, taps: [2, 4] },
+  { at: 'whale', mirrors: 5, extras: 1, rocks: 2, boats: 2, whale: true, taps: [2, 4] },
+  { at: 'storm', mirrors: 6, rocks: 2, boats: 2, seals: 1, lights: 2, taps: [3, 4] },
+  { at: 'harbour', mirrors: 8, rocks: 4, boats: 3, taps: [3, 5] },
+  { at: 'skerries', mirrors: 7, fixed: 2, rocks: 2, boats: 2, seals: 2, taps: [3, 5] },
+  { at: 'reef', mirrors: 6, splitters: 2, rocks: 2, boats: 3, seals: 1, taps: [3, 5] },
+  { at: 'nets', mirrors: 8, splitters: 1, rocks: 2, boats: 3, ropes: [2, 2], taps: [3, 4] },
+  { at: 'painted', mirrors: 6, splitters: 1, red: 1, blue: 1, rocks: 2, boats: 3, taps: [3, 5] },
+  { at: 'whale', mirrors: 6, splitters: 1, extras: 1, rocks: 2, boats: 3, whale: true, taps: [3, 5] },
+  { at: 'storm', mirrors: 7, rocks: 2, boats: 3, lights: 2, door: true, taps: [3, 5] },
 ];
 // Tonight's Storm, Sunday to Saturday
 const TONIGHT = [
-  { at: 'storm', mirrors: 7, splitters: 1, extras: 1, rocks: 3, boats: 4, lights: 2, taps: [6, 8] },
-  { at: 'harbour', mirrors: 7, extras: 1, rocks: 5, boats: 3, taps: [5, 7] },
-  { at: 'skerries', mirrors: 6, fixed: 4, extras: 1, rocks: 4, boats: 3, taps: [5, 7] },
-  { at: 'reef', mirrors: 6, splitters: 2, extras: 1, rocks: 3, boats: 4, taps: [5, 7] },
-  { at: 'nets', mirrors: 7, splitters: 1, extras: 1, rocks: 3, boats: 3, ropes: [2, 2], taps: [4, 6] },
-  { at: 'painted', mirrors: 6, splitters: 1, red: 1, blue: 1, extras: 1, rocks: 2, boats: 4, taps: [5, 7] },
-  { at: 'whale', mirrors: 6, splitters: 1, extras: 1, rocks: 2, boats: 3, whale: true, taps: [5, 7] },
+  { at: 'storm', mirrors: 8, splitters: 1, rocks: 2, boats: 4, lights: 2, door: true, taps: [4, 6] },
+  { at: 'harbour', mirrors: 10, rocks: 4, boats: 3, taps: [4, 6] },
+  { at: 'skerries', mirrors: 9, fixed: 2, rocks: 2, boats: 3, seals: 2, taps: [4, 6] },
+  { at: 'reef', mirrors: 8, splitters: 2, rocks: 2, boats: 4, seals: 1, taps: [4, 6] },
+  { at: 'nets', mirrors: 10, splitters: 2, rocks: 2, boats: 4, ropes: [2, 2], taps: [4, 6] },
+  { at: 'painted', mirrors: 8, splitters: 1, red: 1, blue: 1, rocks: 2, boats: 4, seals: 1, taps: [4, 6] },
+  { at: 'whale', mirrors: 8, splitters: 1, rocks: 2, boats: 3, seals: 1, whale: true, taps: [4, 6] },
 ];
 
 /* ---------- Small tools: easing, colour, matrices. ---------- */
@@ -2445,15 +2474,15 @@ const sound = {
 /* ---------- The game: screens, the storm clock, saved progress and input. ---------- */
 const $ = id => document.getElementById(id);
 const SAVE = 'lighthouse-keeper', SAFE = 1, SWIFT = 2, SURE = 4; // the three stars of a level
-const MOST_STARS = LEVELS.length * 3, WATCH = 90; // WATCH: seconds of light at the start of The Long Watch, and the most there can be
+const MOST_STARS = LEVELS.length * 3, WATCH = 150; // WATCH: seconds of light at the start of The Long Watch, and the most there can be
 
 /* Progress lives in localStorage when the browser allows it, and in memory when it doesn't. */
 const progress = { stars: {}, music: 8, fx: 8, calm: false, low: false, nights: 0, day: 0, dayStars: 0, streak: 0 };
 try {
   const saved = JSON.parse(localStorage.getItem(SAVE)) || {};
   for (const n in progress) if (n !== 'stars' && typeof saved[n] === typeof progress[n]) progress[n] = saved[n];
-  for (const { id } of LEVELS) if (saved.stars?.[id] > 0) progress.stars[id] = saved.stars[id] & 7 | SAFE;
-  if (Array.isArray(saved.done) && !saved.stars) { // from the first version: every level it had is still in here somewhere
+  for (const id in saved.stars) if (saved.stars[id] > 0) progress.stars[id] = saved.stars[id] & 7 | SAFE; // also the stars of levels that are gone: they say which chapters stay open
+  if (Array.isArray(saved.done) && !saved.stars) { // from the first version, which only knew its levels by number
     for (const n of saved.done) if (FIRST_24[n]) progress.stars[FIRST_24[n]] = SAFE;
     if (saved.sound === false) progress.music = progress.fx = 0;
   }
@@ -2466,7 +2495,8 @@ const chapterLevels = c => LEVELS.filter(level => level.chapter === c);
 const doneIn = c => chapterLevels(c).filter(starsOf).length;
 const allStars = () => LEVELS.reduce((sum, level) => sum + bits(starsOf(level)), 0);
 const OPENS = 7; // levels to finish in a chapter before the next one opens
-const chapterOpen = c => !c || doneIn(c) > 0 || doneIn(c - 1) >= OPENS;
+const reached = SECOND_70.map((ids, c) => ids.some(id => progress.stars[id]) || c > 0 && SECOND_70[c - 1].filter(id => progress.stars[id]).length >= OPENS); // before the levels were redrawn
+const chapterOpen = c => !c || reached[c] || doneIn(c) > 0 || doneIn(c - 1) >= OPENS;
 function levelOpen(level) { // three unfinished levels to choose from, so nobody gets stuck on one
   if (starsOf(level)) return true;
   const waiting = chapterLevels(level.chapter).filter(l => !starsOf(l));
@@ -2617,18 +2647,19 @@ function hint() {
 }
 
 /* ---------- Tonight's Storm: one level a day, the same for everybody ---------- */
-const FIRST = ['A crooked', 'The long', 'A restless', 'The iron', 'A borrowed', 'The ninth', 'A blind', 'The quiet', 'A salt', 'The last', 'A sleepless', 'The grey', 'A slow'], SECOND = ['tide', 'crossing', 'swell', 'bearing', 'channel', 'passage', 'harbour', 'anchor', 'current', 'squall', 'horizon'];
-const ABOUT = { harbour: 'Light every boat to win back some time.', skerries: 'Mirrors in stone never turn.', reef: 'Green glass splits the light in two.', nets: 'Mirrors on the same rope turn together.', painted: 'Painted glass colours the light. Painted boats only follow their own colour.', whale: 'The whale moves every time a mirror does.', storm: 'Two lighthouses. Use them both.' };
+const FIRST = ['A crooked', 'The long', 'A restless', 'The iron', 'A borrowed', 'The ninth', 'A blind', 'The quiet', 'A salt', 'The last', 'A sleepless', 'The gray', 'A slow'], SECOND = ['tide', 'crossing', 'swell', 'bearing', 'channel', 'passage', 'harbor', 'anchor', 'current', 'squall', 'horizon'];
+const ABOUT = { harbour: 'Light every boat to win back some time.', skerries: 'Mirrors in stone never turn.', reef: 'Green glass splits the light in two.', nets: 'Mirrors on the same rope turn together.', painted: 'Painted glass colors the light. Painted boats only follow their own color.', whale: 'The whale moves every time a mirror does.', storm: 'Two lighthouses. Use them both.' };
+const about = ({ map }, at) => (map.includes('b') ? 'Two lighthouses. Light the bell and the shutter opens.' : ABOUT[at] + (map.includes('Z') ? ' Let the seals sleep.' : ''));
 function tonight() {
   const day = today(), d = new Date(), recipe = TONIGHT[d.getDay()], made = makeLevel(recipe, day, 6, 4000);
-  return { ...made, id: 'tonight', at: recipe.at, name: `${FIRST[day % FIRST.length]} ${SECOND[(day * 7) % SECOND.length]}`, seconds: 120, hint: recipe.at === 'harbour' ? 'One storm a night, the same for every keeper.' : ABOUT[recipe.at] };
+  return { ...made, id: 'tonight', at: recipe.at, name: `${FIRST[day % FIRST.length]} ${SECOND[(day * 7) % SECOND.length]}`, seconds: 200, hint: recipe.at === 'harbour' ? 'One storm a night, the same for every keeper.' : about(made, recipe.at) };
 }
 
 /* ---------- The Long Watch: night after night on one clock ---------- */
 function startWatch() { game.night = 0; game.clock = WATCH; game.seed = Math.random() * 1e9 | 0; begin(makeNight(0), 'watch'); toast('Night 1', 'Every night you win adds time to the clock'); }
-function makeNight(n) { const recipe = NIGHTS[n < NIGHTS.length ? n : 9 + (n - 9) % (NIGHTS.length - 9)]; return { ...makeLevel(recipe, game.seed + n * 7919, 3, 3000), id: 'night', at: recipe.at, name: `Night ${n + 1}`, seconds: WATCH, hint: ABOUT[recipe.at] }; }
+function makeNight(n) { const recipe = NIGHTS[n < NIGHTS.length ? n : 8 + (n - 8) % (NIGHTS.length - 8)], made = makeLevel(recipe, game.seed + n * 7919, 3, 3000); return { ...made, id: 'night', at: recipe.at, name: `Night ${n + 1}`, seconds: WATCH, hint: about(made, recipe.at) }; }
 function nextNight() {
-  const more = Math.min(WATCH - game.clock, 24 + 3 * stage.board.boats.length + (game.night > 8 ? 6 : 0)); game.night++; if (game.night > progress.nights) { progress.nights = game.night; save(); }
+  const more = Math.min(WATCH - game.clock, 20 + 7 * stage.board.groups.length); game.night++; if (game.night > progress.nights) { progress.nights = game.night; save(); }
   later(1.0, () => { game.clock += more; tickClock(true); toast(safeText(stage.board.boats.length), more >= 1 ? `${Math.round(more)} more seconds of light` : 'The lamp is full'); });
   later(2.9, () => through(() => { begin(makeNight(game.night), 'watch'); toast(`Night ${game.night + 1}`); }));
 }
@@ -2779,7 +2810,7 @@ async function load(kept) {
 }
 
 // For anyone adding levels: LK.check() tries every mirror combination on every level.
-window.LK = { LEVELS, CHAPTERS, parse, trace, solve, makeLevel, game, stage, island, world, gfx, sound, progress, governor, begin, toTitle, toChapters, toEnd, tonight, startWatch, turn, hint, under, skip: (seconds, dt = 1 / 30) => { for (let t = 0; t < seconds; t += dt) step(dt); }, win: () => { const [combo] = solve(game.level).wins, here = stage.board; here.groups.forEach((g, k) => { if (combo >> k & 1) turn(g[0]); }); }, check: () => LEVELS.map(level => { const r = solve(level); return { id: level.id, name: level.name, combinations: r.combos, answers: r.wins.length, startsSolved: r.startsSolved, fewestTurns: r.taps, fewestTurnsAsWritten: level.taps }; }) };
+window.LK = { LEVELS, CHAPTERS, parse, trace, solve, makeLevel, game, stage, island, world, gfx, sound, progress, governor, begin, toTitle, toChapters, toEnd, tonight, startWatch, turn, hint, under, skip: (seconds, dt = 1 / 30) => { for (let t = 0; t < seconds; t += dt) step(dt); }, win: () => { const [combo] = solve(game.level).wins, here = stage.board; here.groups.forEach((g, k) => { if (combo >> k & 1) turn(g[0]); }); }, check: () => LEVELS.map(level => { const r = solve(level); return { id: level.id, name: level.name, combinations: r.combos, answers: r.wins.length, startsSolved: r.startsSolved, afterTappingEverything: Math.min(...r.wins.map(w => bits(w ^ r.combos - 1))), fewestTurns: r.taps, fewestTurnsAsWritten: level.taps }; }) };
 window.claude?.hot?.snapshot(() => (game.screen === 'game' && game.mode === 'story' && !stage.over && !game.won ? { id: game.level.id, leans: stage.leans, turns: stage.turns, clock: game.clock, helped: game.helped } : { id: '-' }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(load); else load(window.claude?.hot?.data);
 }
