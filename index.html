@@ -266,7 +266,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
 #veil::after{content:"";position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:conic-gradient(rgba(255,205,100,0) 55%,var(--light));-webkit-mask:radial-gradient(closest-side,#000 22%,transparent 24% 78%,#000 80%);mask:radial-gradient(closest-side,#000 22%,transparent 24% 78%,#000 80%);opacity:0;transition:opacity .4s}
 #veil.slow::after{opacity:1;animation:round 1.6s linear infinite}
 @keyframes round{to{transform:rotate(360deg)}}
-#toast{position:fixed;z-index:3;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;font:var(--display);font-size:clamp(44px,9vw,90px);--back:4,12,30;color:var(--cream);text-shadow:0 3px 24px rgba(var(--back),.75),0 0 48px rgba(var(--back),.4);pointer-events:none;animation:toast 1.7s ease-out both;white-space:nowrap}
+#toast{position:fixed;z-index:3;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;font:var(--display);font-size:clamp(44px,9vw,90px);--back:4,12,30;color:var(--cream);text-shadow:0 3px 24px rgba(var(--back),.75),0 0 48px rgba(var(--back),.4);pointer-events:none;animation:toast 1.7s ease-out both;width:max-content;max-width:calc(100vw - 40px);text-wrap:balance}
 [data-sky=light] #toast{--back:255,250,238;color:var(--ink)}
 #toast small{display:block;font:500 20px/1.3 'Keeper Text',system-ui,sans-serif;margin-top:8px;text-shadow:0 0 2px rgba(var(--back),.95),0 0 5px rgba(var(--back),.95),0 0 12px rgba(var(--back),.85),0 0 26px rgba(var(--back),.7)}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,-30%)}16%,70%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-66%)}}
@@ -1505,6 +1505,8 @@ class Model {
 /* ---------- What the game knows about its models besides their shape. ---------- */
 const KIND = { puff: 'cloud', puffs: 'cloud', pane: 'glass', redGlass: 'glass', blueGlass: 'glass', halo: 'glow' }; // how a model is drawn: 'cloud', 'glass' (see-through) or 'glow' (light only). Everything else is solid
 const SOLID = { isle: 1.35, stack: .72, rock0: .4, rock1: .43, rock2: .42, reef: .5, berg: .72, wreck: .3 }; // stands on the sea bed: how far it reaches at the water line, for foam and shallow water
+const roundTheChart = (a, r, y) => { const s = Math.sin(a); return innerHeight > innerWidth ? [Math.cos(a) * r, y * .5, s * (1.5 - .5 * s * s) * ((s < 0 ? 5.0 : 5.7) + (r - 6) * .6)] : [Math.cos(a) * r, y, s * r * 1.1 - 1]; }; // a circle; on a phone held upright, where a circle is out of sight, low and straight across the open water above the chart and below it
+const CIRCLING = { many: 3, size: 1.05, roll: .25, at: (k, t) => roundTheChart(t * .2 + k * 2.1, 5.4 + k * .8, 2.6 + k * .4) }; // how birds fly in a place that has no flight of its own
 const DRIFTS = { bellBuoy: 1, paper: 1, tug: 1, trawler: 1, dinghy: 1, sloop: 1 }; // floats: rides the waves
 const GLOWS = { paper: [.75, .34, .14, .5], bellBuoy: [.45, .33, .14, .5], tug: [.45, .33, .14, .5], trawler: [.45, .33, .14, .5], dinghy: [.45, .33, .14, .5], sloop: [.45, .33, .14, .5], reef: [.04, .42, .40, .55], cottage: [.42, .29, .12, .5, .5], hut: [.42, .29, .12, .45, .5] }; // light a model throws on the water: red, green, blue, how wide, how far in front
 const SEATS = {}; // where the sailor stands in a boat: [forward, to the side]. Boats that are not here have it written into the chart
@@ -4674,6 +4676,47 @@ Object.assign(PLACES, {
     draw(t) { const T = still.matches ? 3 : t; for (let k = 0; k < 7; k++) { const a = T * (.10 + .02 * (k % 3)) * (k & 1 ? -1 : 1) + k * 1.9, r = 7.4 + (k % 3) * .9; gfx.put('novaDrone', Math.sin(a) * r, 2.1 + (k % 4) * .5 + Math.sin(T * .8 + k) * .10, -2.2 - Math.abs(Math.cos(a)) * r * .8, { yaw: a + (k & 1 ? Math.PI : 0), size: 1.5 }); } },
     sound: { sea: .5, wind: .3, bed: 'hum', loud: .10, calls: [['chimes', .05, .7], ['splash', .05, 1]] } },
 });
+
+/* What flies over each port. No two ports share it, and each kind has its own way of flying: pelicans follow the leader, ibises keep a V, swallows dive and turn. */
+{
+const { sin, cos, PI } = Math;
+Object.assign(MODELS, {
+  monicaPelican: () => { // a brown pelican: head laid back on the shoulders, the long bill resting on its neck, fingers at the ends of its wings
+    const m = new Model(); m.paint('#6f5a4a').ball(.17, .062, .070, { detail: 2 }); m.paint('#574437').sheet((u, v) => [-.13 - u * .11, .012, (v - .5) * (.07 + u * .05)], 1, 2);
+    m.paint('#f7ecc4'); m.tube([[.12, .01, 0], [.17, .055, 0], [.165, .095, 0]], .030, 7); orb(m, .185, .105, 0, .038); m.paint('#e8a33a', { gloss: .4 }).rod([.21, .100, 0], [.41, .045, 0], .016, 6, .006); m.paint('#a8573a').push().move(.285, .062, 0).turn('z', -.28).ball(.085, .024, .013, { detail: 1 }).pop();
+    wings(m, '#7d6756', '#3d3029', .46, { chord: .17, sweep: .05, lift: .035, part: .60, tip: .72 }); m.paint('#3d3029', { flap: 3 });
+    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) m.sheet((u, v) => [.018 - k * .031 + (v - .5) * .020 * (1 - u * .5) - u * (.02 + k * .012), .055 + u * .006, s * (.485 + u * (.085 - k * .012))], 1, 1); return m;
+  },
+  portugalSwallow: () => { // the swallow every Portuguese house has on its wall: a fork for a tail and wings like two sickles
+    const m = new Model(); m.paint('#23407e', { gloss: .6 }).ball(.105, .034, .036, { detail: 2 }); m.paint('#f6f3ea').push().move(.005, -.010, 0).ball(.088, .028, .030, { detail: 1 }).pop(); m.paint('#23407e', { gloss: .6 }); orb(m, .092, .010, 0, .031); m.paint('#c4603a'); orb(m, .108, -.006, 0, .018); m.paint('#1a2a4c').rod([.118, .006, 0], [.142, .002, 0], .007, 5, .001);
+    for (const s of [-1, 1]) m.paint('#23407e').sheet((u, v) => [-.075 - u * .20, .004, s * (.006 + u * .062 + (v - .5) * .030 * (1 - u * .9))], 3, 1); return wings(m, '#2f56a4', '#1a2f60', .27, { chord: .095, sweep: .17, lift: .03, part: .5, tip: .12 });
+  },
+  alexIbis: () => { // the sacred ibis: white, with a bare black head, a bill like a sickle and ink on the tips of its wings
+    const m = new Model(), INK = '#23222b'; m.paint('#fbf6ea').ball(.15, .052, .056, { detail: 2 }); m.paint(INK).tube([[.12, .005, 0], [.19, .018, 0], [.245, .012, 0]], .019, 6); orb(m, .262, .012, 0, .028); m.tube([[.275, .012, 0], [.33, .004, 0], [.375, -.022, 0], [.400, -.058, 0]], .0085, 5);
+    m.paint(INK).sheet((u, v) => [-.09 - u * .11, .020 - u * .012, (v - .5) * (.085 + u * .03)], 2, 2); for (const s of [-1, 1]) m.rod([-.12, -.02, s * .016], [-.32, -.030, s * .020], .006, 4); return wings(m, '#fbf6ea', INK, .40, { chord: .155, sweep: .055, lift: .035, part: .80, tip: .5 });
+  },
+  friscoFlyer: () => { // "the aerial locomotive": in 1849 a New York inventor sold tickets to the gold fields on it. It never left the ground
+    const m = new Model(), R = x => .19 * Math.max(0, 1 - (x / .98) ** 2) ** .72, CLOTH = '#ead9b4', WOOD = '#8a5a34', IRON = '#3b332c';
+    m.paint(CLOTH, { gloss: .25 }).loft(Array.from({ length: 17 }, (_, k) => { const x = lerp(-.98, .98, k / 16); return Array.from({ length: 15 }, (_, q) => { const a = TAU * q / 14; return [x, .30 + cos(a) * R(x), sin(a) * R(x)]; }); }));
+    m.paint('#b3402c'); for (const x of [-.62, -.31, 0, .31, .62]) m.tube(Array.from({ length: 18 }, (_, q) => [x, .30 + cos(TAU * q / 18) * (R(x) + .003), sin(TAU * q / 18) * (R(x) + .003)]), .009, 4, true);
+    m.paint(WOOD, { gloss: .3 }); brick(m, 0, -.135, 0, .74, .115, .16, .012); m.paint('#5f3b22'); brick(m, 0, -.022, 0, .80, .020, .19, .004); lit(m, '#ffdf9a', 2.4); for (const s of [-1, 1]) for (let k = 0; k < 6; k++) brick(m, -.29 + k * .116, -.105, s * .080, .062, .056, .008, .002);
+    m.paint(IRON); for (const s of [-1, 1]) for (const x of [-.36, -.12, .12, .36]) m.rod([x, -.01, s * .085], [x * 1.45, .30 - R(x * 1.45) * .62, s * R(x * 1.45) * .80], .0055, 4); m.rod([.20, 0, 0], [.20, .10, 0], .020, 7);
+    for (const s of [-1, 1]) { m.paint(IRON).rod([0, -.07, s * .08], [0, -.07, s * .27], .010, 5); m.paint('#b3402c'); for (let k = 0; k < 4; k++) { const a = TAU * k / 4 + .4; m.sheet((u, v) => [(v - .5) * .030 + .010, -.07 + sin(a) * (.02 + u * .13) + cos(a) * (v - .5) * .055, s * .27 + cos(a) * (.02 + u * .13) - sin(a) * (v - .5) * .055], 1, 1); } }
+    m.paint('#b3402c'); for (let q = 0; q < 4; q++) { m.push().move(0, .30, 0).turn('x', q * TAU / 4); m.sheet((u, v) => [-.74 - u * .30, .10 + v * .17 * (.45 + .55 * u), 0], 1, 1); m.pop(); } m.paint(WOOD).rod([.52, .43, 0], [.52, .66, 0], .007, 4); m.paint('#b3402c', { flap: .8 }).sheet((u, v) => [.52 - u * .20, .56 + v * .10, sin(u * 5) * .016], 5, 2); return m;
+  },
+});
+/* How they fly: where number k is at a given moment. Which way it points follows from where it is a moment later. */
+const ring = roundTheChart;
+const FLIGHT = {
+  line: (k, t) => { const a = t * .17 - k * .125; return ring(a, 6.0 + sin(a * 2) * .5, 2.5 + sin(a * 3) * .30); }, // one behind the other, each rising and sinking where the first one did
+  vee: (k, t) => { const row = (k + 1) >> 1, side = k & 1 ? 1 : -1, a = t * .15 - row * .085; return ring(a, 6.2 + side * row * .46, 3.0 + row * .05 + sin(t * .5 + k) * .04); },
+  dive: (k, t) => { const a = t * (.42 + hash(k) * .10) * (k % 3 === 2 ? -1 : 1) + k * 1.05; return ring(a, 6.0 + sin(a * 2.6 + k) * .8, 2.3 + sin(a * 3.4 + k * 2) * .75); }, // fast and low, up and down again
+  airship: (k, t) => FLIGHT.alone(k, t, 4.5), // the chart of San Francisco reaches further up and down a phone, so this one keeps closer to it
+  soar: (k, t) => { const a = t * (.13 + hash(k + 5) * .03) + k * 1.6; return ring(a, 5.8 + hash(k) * 1.4, 2.7 + k * .30 + sin(t * .4 + k) * .12); },
+  alone: (k, t, near = 6) => { const tall = tallPage(), a = t * .10 + (tall ? -2.7 : 2.4) + k * PI; return ring(a, tall ? near : 7, 3.1 + sin(t * .45) * .14); }, // comes into view soon after you do
+};
+for (const [place, birds, flight, many, size, roll] of [['santamonica', 'monicaPelican', 'line', 5, 1.05, .10], ['cascais', 'portugalSwallow', 'dive', 7, 1.25, .45], ['alexandria', 'alexIbis', 'vee', 5, 1.05, .08], ['sanfrancisco', 'friscoFlyer', 'airship', 1, 1.15, 0], ['newyork', 'harborPlane', 'alone', 2, .80, .22], ['dover', 'graveyardCrow', 'soar', 4, 1.15, .25]]) Object.assign(PLACES[place], { birds, flight: { at: FLIGHT[flight], many, size, roll } });
+}
 }
 }
 }
@@ -6353,7 +6396,9 @@ const stage = {
     // The place itself
     world.scenery(this.scenery); if (this.home.far) world.scenery(this.home.far); this.home.draw?.(t, now);
     this.drawRays(); this.drawStorm(t);
-    const bird = this.home.birds ?? 'gull'; if (bird && world.storm < .3 && this.over !== 'lose') for (let k = 0; k < 3; k++) { const a = t * .2 + k * 2.1, r = 5.4 + k * .8; gfx.put(bird, Math.cos(a) * r, 2.6 + k * .4, Math.sin(a) * r * 1.1 - 1, { yaw: -a - Math.PI / 2, roll: .25, seed: hash(k), size: 1.05 }); }
+    const bird = this.home.birds ?? 'gull'; if (bird && world.storm < .3 && this.over !== 'lose') {
+      const { at, many, size, roll } = this.home.flight || CIRCLING; for (let k = 0; k < many; k++) { const [x, y, z] = at(k, t), [X, Y, Z] = at(k, t + .05), way = Math.hypot(X - x, Z - z); gfx.put(bird, x, y, z, { yaw: Math.atan2(z - Z, X - x), pitch: Math.atan2(Y - y, way) * .7, roll: roll * Math.sign(x * (Z - z) - (z + 1) * (X - x)), seed: hash(k), size }); } // they lean into the turn, whichever way round they go
+    }
     return { disc: this.hung(), map: { x: 0, z: 0, size: 26 }, shade: { x: 0, z: -.5, size: 8.6 }, hazeFrom: 34, wobble: .16, near: 2, lamp: .85, chart: [board.cols / 2, board.rows / 2], grid: .5 * clamp((this.since - this.intro * .4) * 1.4) * (this.over === 'lose' ? this.power : 1) };
   },
   marks(i, x, y, z, pick, p, lean = {}) { // rope, highlight and the arrow that says "this one"

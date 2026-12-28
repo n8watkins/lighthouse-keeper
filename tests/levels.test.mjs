@@ -141,6 +141,11 @@ test('worlds', async t => {
     for (const [id, w] of Object.entries(WEATHERS)) { assert.match(w.name, printable, id); assert.ok(STORMS[w.storm || 'rain'], `${id}: there is no storm called ${w.storm}`); for (const name of w.models || []) model(name, id); }
     for (const o of [...Object.values(SKIES), ...Object.values(STORMS), ...Object.values(STYLES)]) assert.match(o.name, printable);
   });
+  await t.test('no two ports have the same thing flying over them, and it stays in sight', () => {
+    const over = PORTS.map(l => PLACES[l.world[0]]), birds = over.map(p => p.birds).filter(Boolean); assert.ok(unique(birds), 'two ports share their birds'); assert.ok(!birds.includes('gull'), 'a port still has the ordinary gulls');
+    for (const [w, h, wide, deep] of [[1280, 720, 8.2, 9], [390, 844, 8.2, 7]]) { Object.assign(globalThis, { innerWidth: w, innerHeight: h });
+      for (const p of over.filter(p => p.flight)) for (let k = 0; k < p.flight.many; k++) { let seen = 0; for (let t = 0; t < 120; t += .25) { const [x, y, z] = p.flight.at(k, t); assert.ok(Math.abs(x) < wide && Math.abs(z) < deep && y > .7 && y < 4.5, `${p.name}: ${p.birds} ${k} flies off to ${[x, y, z]}`); if (Math.abs(x) < 3.4) seen++; } assert.ok(seen > 60, `${p.name}: ${p.birds} ${k} is hardly ever in sight`); } }
+  });
 });
 
 for (const [name, recipes, keep, tries] of [['the long watch', NIGHTS, 3, 3000], ['tonight’s storm', TONIGHT, 6, 4000]]) test(name, async t => {
