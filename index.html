@@ -67,7 +67,6 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:
 #lamps i{width:11px;height:15px;border-radius:5px 5px 7px 7px;background:#1c416f;box-shadow:inset 0 0 0 1.5px #4a77a8;transition:background .4s,box-shadow .4s}
 #lamps i.on{background:var(--light);box-shadow:0 0 14px 3px rgba(255,205,100,.6)}
 #loading{min-height:1.4em}
-#begin{animation:rise .5s ease-out both}
 
 /* Title and ending */
 .cover{display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(90deg,rgba(5,14,34,.52),rgba(5,14,34,.12) 48%,transparent 62%)}
@@ -309,7 +308,6 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
   <div class="words">
     <div id="lamps" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"></div>
     <p id="loading">Lighting the lamp</p>
-    <button id="begin" class="go" type="button" hidden>Begin</button>
   </div>
 </div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="star" viewBox="0 0 24 24"><path d="M12 2.8l2.7 6 6.5.7-4.9 4.3 1.4 6.4L12 16.9l-5.7 3.3 1.4-6.4L2.8 9.5l6.5-.7z"/></symbol></svg>
@@ -2673,9 +2671,7 @@ async function load(kept) {
   for (let k; !still.matches && (k = (performance.now() - began) / 1500) < 1;) { light(k); await new Promise(r => setTimeout(r, 40)); } // long enough to see the lamps come on
   light(1); sound.ready = true; requestAnimationFrame(ms => { last = ms; frame(ms); });
   const back = LEVELS.find(l => l.id === kept?.id), go = () => { $('load').classList.add('gone'); setTimeout(() => { $('load').remove(); }, 1500); if (back && kept.leans?.length === CELLS) begin(back, 'story', kept); else toTitle(); };
-  if (kept?.id) return go(); // the page was updated while someone was playing: carry on where they were
-  $('loading').textContent = 'Ready when you are'; $('begin').hidden = false; if (byKey || matchMedia('(hover: hover)').matches) $('begin').focus({ preventScroll: true });
-  $('begin').addEventListener('click', () => { sound.wake(); sound.click(); go(); }, { once: true });
+  go(); // straight to the title, over the live sea. Browsers keep the sound off until the first tap or key, wherever it lands (see Input).
 }
 
 // For anyone adding levels: LK.check() tries every mirror combination on every level.
