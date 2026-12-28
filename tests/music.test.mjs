@@ -101,6 +101,13 @@ test('the next visit starts with another piece', () => {
   }
 });
 
+test('a piece that is already playing is passed over for another of the same type', () => {
+  for (const [name, list] of Object.entries(PLAYLISTS)) for (const playing of list.open) for (let seed = 1; seed <= 20; seed++) {
+    const { first } = playOrder(name, undefined, dice(seed), id => id === playing);
+    assert.ok(list.open.includes(first) && first !== playing, `${name} started with ${first} while ${playing} played`);
+  }
+});
+
 test('the site serves the recordings', () => {
   const rules = readFileSync(new URL('.assetsignore', root), 'utf8').split('\n');
   assert.ok(rules.includes('!/music/') && rules.includes('!/music/*.mp3'), '.assetsignore should let music/ through');

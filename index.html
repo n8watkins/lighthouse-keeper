@@ -6615,9 +6615,9 @@ LEVELS.reduce((before, level) => {
 }, null);
 const playlistOf = (w, level) => (w === HOME || w === MORNING ? 'title' : LEVEL_MUSIC[level?.id] || PLACE_MUSIC[w.place]?.[0] || 'title');
 // The order of a playlist, which never ends: a piece to start with, then the rest shuffled, then all of them shuffled again and again. No piece follows itself
-function playOrder(name, lastOpener, random = Math.random) {
+function playOrder(name, lastOpener, random = Math.random, not = () => false) { // not: pieces that cannot open now, because one is playing already or has just failed
   const { open, then } = PLAYLISTS[name], all = [...open, ...then], shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const openers = open.filter(id => id !== lastOpener), first = openers[random() * openers.length | 0];
+  const able = open.filter(id => !not(id)), fresh = able.filter(id => id !== lastOpener), openers = fresh.length ? fresh : able.length ? able : open, first = openers[random() * openers.length | 0];
   let queue = [first, ...shuffle(all.filter(id => id !== first))], last = null;
   return { first, next() { if (!queue.length) { queue = shuffle([...all]); if (queue[0] === last) queue.push(queue.shift()); } return last = queue.shift(); } };
 }
@@ -7289,7 +7289,7 @@ const records = {
   lost(id) { return Date.now() - (this.failed.get(id) ?? -Infinity) < AGAIN * 1000; },
   opened(list, id) { try { const all = JSON.parse(localStorage.getItem('lighthouse-keeper-music')) || {}; if (id) localStorage.setItem('lighthouse-keeper-music', JSON.stringify({ ...all, [list]: id })); return all[list]; } catch { return undefined; } }, // which piece a list started with, so that the next visit starts with another
   fetch() { // the next piece that the list and the network allow
-    const list = this.list, order = this.on?.list === list ? this.on.order : playOrder(list, this.opened(list)), { open, then } = PLAYLISTS[list];
+    const list = this.list, order = this.on?.list === list ? this.on.order : playOrder(list, this.opened(list), Math.random, id => id === this.on?.id || this.lost(id)), { open, then } = PLAYLISTS[list];
     let id = null; for (let k = 0; !id && k < 2 * (open.length + then.length); k++) { const next = order.next(); if (next !== this.on?.id && !this.lost(next)) id = next; }
     if (!id) return;
     const coming = this.coming = { id, list, order, url: null, stop: new AbortController() }, slow = setTimeout(() => coming.stop.abort(), 240000);
