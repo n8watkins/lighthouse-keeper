@@ -361,7 +361,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
     <button id="play" class="go" type="button"><span></span><small></small></button>
     <button id="toChapters" class="quiet" type="button">Chapters<small id="starsNote"></small></button>
     <button id="toDaily" class="quiet" type="button">Tonight’s storm<small id="dailyNote"></small></button>
-    <button id="toPorts" class="quiet" type="button">Grand harbor<small>New York, 1935</small></button>
+    <button id="toPorts" class="quiet" type="button">Grand harbors<small>New York and Singapore</small></button>
     <button id="toWatch" class="quiet" type="button">The long watch<small id="watchNote"></small></button>
   </nav>
 </main>
@@ -4708,7 +4708,7 @@ Object.assign(MODELS, {
   harborPip: () => { const m = new Model(); mark(m).ball(.055, .034, .055, { detail: 1 }); return m; },
   harborPrism: () => { // the red edges are the sides that red light leaves by, the blue edges the same for blue
     const m = new Model(); block(m, 0, -.2, 0, .88, .25, .88, INKY); block(m, 0, .05, 0, .66, .035, .66, SHELL); [['#ff3a2a', 1, .5], ['#ff3a2a', 0, 1], ['#2f78ff', 1, 1.5], ['#2f78ff', 0, 0]].forEach(([hex, up, q]) => { lit(m, hex, 1.5); m.push().turn('y', q * Math.PI); brick(m, .39, .050, 0, .055, .016, .82, .003); TRI(m, .425, .072, .10, .11); m.pop(); });
-    m.paint(ALLOY, COPPER_); for (let k = 0; k < 3; k++) { const a = TAU * k / 3 + .5; m.rod([Math.cos(a) * .27, .08, Math.sin(a) * .27], [Math.cos(a) * .27, 1.0, Math.sin(a) * .27], .013, 5); } return m;
+    m.paint(ALLOY, COPPER_); for (let k = 0; k < 3; k++) { const a = TAU * k / 3 + .5, b = a + TAU / 3, p = (q, y) => [Math.cos(q) * .28, y, Math.sin(q) * .28]; m.rod(p(a, .08), p(a, 1.0), .024, 5); m.rod(p(a, 1.0), p(b, 1.0), .028, 5); m.rod(p(a, .10), p(b, .10), .024, 5); } return m;
   },
   harborPrismGlass: () => { const m = new Model(); m.paint('#eafcff', { gloss: 1, glow: 1.1 }).push().turn('y', -.5); m.lathe([[0, .10], [.265, .10], [.265, .98], [0, 1.14]], 3); return m.pop(); }, // three sides, as tall as a person
   harborChip: () => { // a chip on many small legs
@@ -4732,7 +4732,7 @@ Object.assign(MODELS, {
   spireTower: () => {
     const m = new Model(); disc(m, 1.36, -.3, .06, INKY, {}, 44); disc(m, 1.26, .05, .13, SHELL, {}, 44); band(m, 1.31, .075, .014, CYAN, 1.6, 44); m.paint(GLASSY, { gloss: 1 }).lathe([...STEM, [0, 4.9]], 32);
     m.paint(SHELL, { gloss: .9 }); for (let k = 0; k < 6; k++) { const a0 = TAU * k / 6; m.tube(Array.from({ length: 19 }, (_, q) => { const t = q / 18, a = a0 + t * 2.4, r = lerp(1.12, .25, t ** .45); return [Math.cos(a) * r, .88 + t * 4.1, Math.sin(a) * r]; }), .036, 5); m.rod([Math.cos(a0) * 1.30, .12, Math.sin(a0) * 1.30], [Math.cos(a0) * 1.12, .90, Math.sin(a0) * 1.12], .036, 5); }
-    FLOORS.forEach(([y, r]) => { m.paint(SHELL, { gloss: .9 }).lathe([[r * .34, y - .30], [r * .72, y - .17], [r, y + .06], [r * .965, y + .075], [r * .66, y - .08], [r * .30, y - .10]], 34); m.paint(LEAF[0]).lathe([[r * .86, y + .012], [0, y + .03]], 26); crown(m, Array.from({ length: 9 }, (_, q) => { const a = TAU * q / 9 + y, s = .085 + hash(q + y * 7) * .075; return [Math.cos(a) * r * .74, y + .05 + s * .6, Math.sin(a) * r * .74, s * Math.sqrt(r)]; }), LEAF, { seed: y * 10 | 0, flap: .1, detail: 0 }); });
+    FLOORS.forEach(([y, r]) => { m.paint(SHELL, { gloss: .9 }).lathe([[r * .34, y - .30], [r * .72, y - .17], [r, y + .06], [r * .965, y + .075], [r * .66, y - .08], [r * .30, y - .10]], 34); m.paint('#b9b4a0', { gloss: .4 }).lathe([[r * .97, y + .012], [0, y + .03]], 34); m.paint('#17343a', { gloss: .9 }).lathe([[r * .60, y + .028], [r * .42, y + .034], [r * .42, y + .02]], 34); crown(m, Array.from({ length: 7 }, (_, q) => { const a = TAU * q / 7 + y, s = .070 + hash(q + y * 7) * .060; return [Math.cos(a) * r * .80, y + .04 + s * .6, Math.sin(a) * r * .80, s * Math.sqrt(r)]; }), LEAF, { seed: y * 10 | 0, flap: .1, detail: 0 }); });
     m.paint(ALLOY, COPPER_); for (let k = 0; k < 6; k++) { const a = TAU * k / 6; m.tube([[Math.cos(a) * .18, 4.88, Math.sin(a) * .18], [Math.cos(a) * .34, 5.10, Math.sin(a) * .34], [Math.cos(a) * .32, 5.42, Math.sin(a) * .32], [Math.cos(a) * .05, 5.72, Math.sin(a) * .05]], .020, 5); } return m.rod([0, 5.70, 0], [0, 6.25, 0], .022, 6, .004);
   },
   ...Object.fromEntries([0, 1, 2, 3].map(k => ['spireFloor' + k, () => { // the lights of one floor: a band under the cup, windows in the stem and a string along the rim
@@ -6717,7 +6717,7 @@ const grand = {
       else if (p.type === 'gate') { const b = this.bridge * 1.22; gfx.put('harborTowers', x, 0, z); for (const s of [-1, 1]) gfx.put('harborLeaf', x, .60, z + s * .585, { yaw: s * quarter, pitch: b }); gfx.pool(x, z, x, z, [.34, .22, .08], .7); }
       else if (p.type === 'lamp') { const on = this.lamps[side], wants = TINT[p.wants], d = (2 + side) % 4, far = [DX[d], DY[d]]; gfx.put(kit.pylon, x, 0, z, { yaw: quarter * (1 - d) }); gfx.put(['harborLens:#ffd98a', 'harborLens:#ff3a2a', 'harborLens:#2f78ff'][p.wants], x, 0, z, { yaw: quarter * (1 - d), glow: .30 + 1.5 * on + (on < .1 && !still.matches ? .10 * Math.sin(t * 2.2 + side) : 0) }); gfx.pool(x, z, x + far[0] * .5, z + far[1] * .5, wants.map(v => Math.min(1, v * (.22 + .7 * on))), .8); gfx.spark(x + far[0] * .25, BEAM, z + far[1] * .25, .9, wants, .25 + 1.0 * on); if (on > .02) this.toShip(side, x, z, on); }
       else if (p.type === 'rail' && !p.n) this.rails(p.m, mirror); else if (p.type === 'table' && !p.a && !p.b) this.turntable(p.m, x, z, mirror); else if (p.type === 'pad' && !p.n) this.loop(p.m, mirror);
-      else if (p.type === 'ring') this.ring(p, hot, tint); else if (p.type === 'prism') { const a = side * quarter; gfx.put('harborPrism', x, 0, z, { yaw: a, glow: .55 + .8 * hot }); gfx.put('harborPrismGlass', x, 0, z, { yaw: a, glow: .10 + .55 * hot }); if (hot > .02) { gfx.spark(x, BEAM, z, .5, TINT[0], 1.3 * hot, 1, .4); gfx.pool(x, z, x, z, [.6 * hot, .5 * hot, .5 * hot], .6); } }
+      else if (p.type === 'ring') this.ring(p, hot, tint); else if (p.type === 'prism') { const a = side * quarter; gfx.put('harborPrism', x, 0, z, { yaw: a, glow: .55 + .8 * hot }); gfx.put('harborPrismGlass', x, 0, z, { yaw: a, glow: .30 + .5 * hot }); if (hot > .02) { gfx.spark(x, BEAM, z, .5, TINT[0], 1.3 * hot, 1, .4); gfx.pool(x, z, x, z, [.6 * hot, .5 * hot, .5 * hot], .6); } }
       else if (p.type === 'chip') this.chip(p);
     }
     this.show.middle(this, t, now); this.place(yaw); this.show.traffic(this, still.matches ? 14 : t, yaw); this.drawRays();
@@ -6741,7 +6741,7 @@ const grand = {
   marks(id, x, z, up) { const now = world.now; if (this.hint === id) { const b = .5 + .5 * Math.sin(now * 5); gfx.put('halo', x, .12, z, { size: 1.05 + .25 * b, glow: 2.6 - b * 1.4 }); if (this.goal() || this.tilt < .5) gfx.put('arrow', x, 1.12 + up + .22 * b, z, { yaw: now, glow: 1 }); else { const d = (this.board.movers[id].kind === 'table' ? 1.75 : .52) + .16 * b; gfx.put('arrow', x - Math.sin(this.turned) * d, 1.0, z - Math.cos(this.turned) * d, { yaw: this.turned, roll: -1.25, glow: 1.7, size: 1.15 }); } } else if ((this.hover === id || this.focus === id) && !this.won) gfx.put('halo', x, .12, z, { size: this.board.movers[id].kind === 'table' ? 3.6 : 1.04 + .03 * Math.sin(now * 5), glow: .9 }); }, // seen from above the arrow lies down, and points at the piece from the far side
   loop(id, mirror) { // drones that carry mirrors. They fly from pad to pad, always the same way round, and all the drones of a loop fly together
     const m = this.board.movers[id], { at, dots } = this.routes[id], color = LOOPS[this.board.movers.filter(o => o.kind === 'loop' && o.side === m.side && o.id < id).length], n = this.shown(id), going = clamp((this.spin[id].a - n) * 8), over = this.hover === id || this.focus === id ? 1 : 0, hint = this.hint === id, now = world.now, hop = still.matches ? 0 : Math.sin(Math.PI * (n - Math.floor(n + 1e-6))) * .34;
-    m.pads.forEach(([u, v], k) => { const [x, z] = outward(m.side, u, v), busy = droneAt(m, k, this.state[id]) >= 0; gfx.put('harborPad', x, 0, z, { yaw: m.side * quarter }); gfx.put('harborPadGlow:' + color, x, 0, z, { glow: (busy ? .75 : .50) + .5 * over + (hint ? .5 + .5 * Math.sin(now * 5) : 0) }); gfx.pool(x, z, x, z, linear(color).map(c => c * (.16 + .20 * over)), .5); });
+    m.pads.forEach(([u, v], k) => { const [x, z] = outward(m.side, u, v), busy = droneAt(m, k, this.state[id]) >= 0; gfx.put('harborPad', x, 0, z, { yaw: m.side * quarter }); gfx.put('harborPadGlow:' + color, x, 0, z, { glow: (busy ? .75 : .50) + .5 * over + (hint ? .25 + .25 * Math.sin(now * 5) : 0) }); gfx.pool(x, z, x, z, linear(color).map(c => c * (.16 + .20 * over)), .5); });
     dots.forEach(([x, z, a, k], q) => { const run = still.matches ? 0 : smooth(.80, 1, Math.sin(k * 3.2 - now * (going ? 9 : 2.6))); gfx.put('harborRoute:' + color, x, .07, z, { yaw: a, glow: .55 + .5 * run + .5 * over }); });
     m.drones.forEach(([from, lean], k) => { const nudge = this.nudge(id), [x, z] = at(from + n + .10 * nudge), pad = m.pads[(from + this.state[id]) % m.ways], here = outward(m.side, ...pad).join(), hot = going ? 0 : this.warm.get(here) || 0, y = still.matches ? 0 : Math.sin(now * 2.1 + id * 2 + k * 1.7) * .018, a = lean ^ (m.side & 1) ? -Math.PI / 4 : Math.PI / 4; mirror(id, x, y + hop, z, a, hot, this.tints?.get(here), 'loop'); gfx.put('harborDroneRotors:' + color, x, y + hop, z, { yaw: a, glow: .75 + .5 * over }); this.marks(id, x, z, .15); });
   },
@@ -6781,7 +6781,7 @@ const grand = {
   pin() { for (const b of $('board').children) { const m = b.dataset.shore ? null : this.board.movers[+b.dataset.i], [x, z] = m ? this.where(m, this.state[m.id]) : outward(+b.dataset.shore, 0, 7), p = gfx.project(x, .35, z); b.style.left = p[0].toFixed(1) + 'px'; b.style.top = p[1].toFixed(1) + 'px'; } },
 };
 const KINDS = { mirror: { model: 'harborMirror', turns: true }, splitter: { model: 'harborSplit', turns: true }, car: { model: 'harborCarMirror' }, stage: { model: 'harborStageMirror' }, loop: { model: 'harborDrone' } }; // a mirror for each thing a mirror can do
-const LOOPS = ['#ff9a1f', '#a06bff'], PAIRS = ['#ffe640', '#3dffa8', '#ff8ad8']; // the loops of a shore and the pairs of light gates are told apart by color, and never by red or blue, because light can be that
+const LOOPS = ['#ffb732', '#a06bff'], PAIRS = ['#ffe640', '#3dffa8', '#ff8ad8']; // the loops of a shore and the pairs of light gates are told apart by color, and never by red or blue, because light can be that
 
 /* ---------- What belongs to one grand harbor and to no other. ----------
    kit: the models for what every harbor has. rocks: where the middle stands in the water, [x, z, size]. icon: the middle on the button for the whole harbor. gate: the words when the gate closes and when it opens.
@@ -6827,7 +6827,7 @@ const SHOWS = {
       if (end > .02) for (let k = 0; k < 2; k++) { const a = (still.matches ? .8 : now * .22) + k * Math.PI; gfx.beam([0, 5.26, 0], [Math.cos(a) * 17 * end, 5.26 + 1.2 * end, Math.sin(a) * 17 * end], [1, .90, .62], 1.2 * end, { width: .14, spread: 1.1, fade: 1, white: .3 }); }
     },
     traffic(g, T, yaw) { // foils and wing boats on the water, and drones: a few on their rounds, and after the last lamp a hundred that draw an orchid over the tower
-      g.sail(yaw, T, [['novaFoil', 11.4, .050, .4, 1.5], ['novaSail', 12.2, -.022, 2.4, 1.6], ['novaFoil', 11.8, -.044, 4.2, 1.4]], [.14, .34, .32]);
+      g.sail(yaw, T, [['novaFoil', 12.8, .050, .4, 1.5], ['novaSail', 13.6, -.022, 2.4, 1.6], ['novaFoil', 13.2, -.044, 4.2, 1.4]], [.14, .34, .32]);
       const calm = still.matches, end = g.ended ? (calm ? 9 : g.ended) : 0, c = Math.cos(yaw), s = Math.sin(yaw);
       if (!end) for (let k = 0; k < 9; k++) { const a = T * .10 + Math.floor(k / 3) * TAU / 3 + (k % 3) * .06, r = 12.4 + (k % 3) * .5, y = 4.2 + (k % 3) * .28 + Math.sin(T * .8 + k) * .12, seen = lerp(smooth(.45, .10, Math.cos(yaw - a)), 1, clamp(g.out)); if (seen < .03) continue; gfx.put('spireMote', Math.sin(a) * r, y, Math.cos(a) * r, { yaw: a, size: 1.7 * seen, glow: 1 }); gfx.spark(Math.sin(a) * r, y, Math.cos(a) * r, .22, [.5, 1, .92], .6 * seen); }
       else ORCHID.forEach(([x, y, tint], k) => { // up in a spiral round the tower, and then each to its own place, facing whoever is looking
