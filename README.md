@@ -54,7 +54,7 @@ Settings can turn the storm clock off, open every chapter at once, and switch to
 Nine of the 150:
 
 <p>
-<img src="docs/fair.jpg" width="32%" alt="The floating fair at night, with a moonlit rainbow over the big wheel">
+<img src="docs/fair.jpg" width="32%" alt="The floating fair at night, with a moonlit rainbow over the big wheel, painted in oils">
 <img src="docs/neon.jpg" width="32%" alt="Glowing giant mushrooms under northern lights, drawn in neon">
 <img src="docs/comic.jpg" width="32%" alt="A sea of lava between volcanoes, drawn as a comic book">
 <img src="docs/watercolour.jpg" width="32%" alt="Cherry blossom islands at dawn, painted in watercolor">
