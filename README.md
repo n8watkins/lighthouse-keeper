@@ -21,23 +21,35 @@ Progress is saved in the browser.
 
 ## What's in it
 
-- **150 levels in fifteen chapters.** The first chapter teaches the basics.
-  The next thirteen each add something new, from mirrors set in stone to
-  lighthouses you can turn, moon pools, sleeping serpents and rocks that come
-  and go with the tide. The last one uses everything.
-- **A different world for every level.** 25 places, 24 skies, 20 kinds of
-  weather, 13 drawing styles and 24 pieces of music, mixed so that no two levels
-  are the same. The storm at the end of the clock fits the weather, whether that
-  is rain, snow, sand or a sky full of meteors.
+- **150 levels in fifteen chapters.**
+  The first seven get harder all the way to the great storm, and each has its own thing to think about:
+  1. Harbor Lights: follow the light.
+  2. The Skerries: where the light must not go.
+  3. Glass Reef: share the light out.
+  4. The Old Nets: every pull does two things.
+  5. Painted Water: the right color in the right order.
+  6. Whale Road: count your turns.
+  7. Twin Lights: two keepers, one plan.
+
+  After the storm come seven chapters with a new piece each: fog, lighthouses you can turn, moon pools, sleeping serpents, clear stones, tide rocks and weathervanes.
+  Each of them starts easy again.
+  The last chapter uses everything.
+- **A different world for every level.**
+  25 places, 24 skies, 20 kinds of weather, 13 drawing styles and 24 pieces of music, mixed so that no two levels are the same.
+  Two levels in a row never share a place, a sky, a weather, a style or a tune.
+  The storm at the end of the clock fits the weather, whether that is rain, snow, sand or a sky full of meteors.
 - **Tonight's storm:** one new level a day, the same for everybody.
 - **The long watch:** night after night on one clock. Every night you win adds
   some time back.
 
-Each level has three stars: one for lighting every boat, one for doing it with
-half the clock left, and one for using the fewest turns.
+The levels get harder inside every chapter.
+Some mirrors start out right, so tapping all of them never works after the first few levels.
 
-Settings can turn the storm clock off, open every chapter at once, and switch to
-simpler graphics for slower devices.
+Each level has three stars: one for lighting every boat, one for doing it with half the clock left, and one for using the fewest turns.
+A hint points at one mirror, and then the old keeper needs a while before the next one.
+A level finished with help only earns the first star.
+
+Settings can turn the storm clock off, open every chapter at once, and switch to simpler graphics for slower devices.
 
 Nine of the 150:
 
@@ -45,10 +57,10 @@ Nine of the 150:
 <img src="docs/fair.jpg" width="32%" alt="The floating fair at night, with a moonlit rainbow over the big wheel">
 <img src="docs/neon.jpg" width="32%" alt="Glowing giant mushrooms under northern lights, drawn in neon">
 <img src="docs/comic.jpg" width="32%" alt="A sea of lava between volcanoes, drawn as a comic book">
-<img src="docs/watercolour.jpg" width="32%" alt="Cherry blossom islands at dawn, painted in watercolour">
+<img src="docs/watercolour.jpg" width="32%" alt="Cherry blossom islands at dawn, painted in watercolor">
 <img src="docs/pixels.jpg" width="32%" alt="Small planets and a rocket in a purple nebula, in chunky pixels">
 <img src="docs/glass.jpg" width="32%" alt="Giant crystals on a violet sea made of stained glass">
-<img src="docs/chalk.jpg" width="32%" alt="The harbour during an eclipse, drawn in chalk on a blackboard">
+<img src="docs/chalk.jpg" width="32%" alt="The harbor during an eclipse, drawn in chalk on a blackboard">
 <img src="docs/ink.jpg" width="32%" alt="Desert islands before a sandstorm, drawn in ink">
 <img src="docs/aurora.jpg" width="32%" alt="Icebergs in snowfall under green northern lights">
 </p>
@@ -60,40 +72,49 @@ Nine of the 150:
 - **Green glass** is a mirror that also lets light straight through, so it
   splits the beam in two.
 - **Mirrors on a rope** all turn together.
-- **Red and blue glass** colour the light. Painted boats only follow their own
-  colour, and violet boats want both.
-- **The whale** stops the light, and swims between two spots every time you turn
-  something.
-- **Fog** swallows the light after a few squares. Every mirror or glass it
-  reaches sends it on again.
-- **Signal fires** catch when light reaches them, and shine out on the other
-  three sides.
+- **Red and blue glass** color the light.
+  Painted boats only follow their own color, and a boat with two flags needs red light and blue light.
+- **Sleeping seals** need the dark.
+  Light passes over them, but a level isn't won while a seal is awake.
+- **The whale** stops the light, and swims between two spots every time you turn something.
+- **The bell and the shutter:** a shutter stops the light until light from somewhere reaches the bell.
+- **Fog** swallows the light after a few squares.
+  Every mirror or glass it reaches sends it on again.
+- **Signal fires** catch when light reaches them, and shine out on the other three sides.
 - **Turning lamps** are lighthouses you can tap, too.
-- **Moon pools** come in pairs. Light that goes down one comes up out of the
-  other.
-- **Serpents** are asleep. The level can't be won while there is light on one.
-- **Clear stones** split plain light in two: red to the top or left, blue to the
-  bottom or right.
+- **Moon pools** come in pairs.
+  Light that goes down one comes up out of the other.
+- **Serpents** are the seals of the later chapters: asleep, and best left that way.
+- **Clear stones** split plain light in two: red to the top or left, blue to the bottom or right.
 - **Tide rocks** rise and sink with every turn.
-- **Weathervane mirrors** can't be tapped. The wind flips them every time you
-  turn something else.
+- **Weathervane mirrors** can't be tapped.
+  The wind flips them every time you turn something else.
 - **Rocks** stop the light. So do lighthouses.
 - **Boats** let light pass, so one beam can reach several.
 
 ## Adding a level
 
-Levels are plain text maps in the `CHAPTERS` list in `index.html`, with a key to
-the symbols just above it. Add one to a chapter and it appears in the game. Give
-it a line in the `WORLDS` table, too: a place, a sky, a weather, a style and a
-tune. Then check it:
+Levels are plain text maps in the `CHAPTERS` list in `index.html`, with a key to the symbols just above it.
+Add one to a chapter and it appears in the game.
+Give it a line in the `WORLDS` table, too: a place, a sky, a weather, a style and a tune.
+Then run the tests, which need Node 20 or newer and nothing else:
 
 ```bash
-node tests/levels.test.mjs
+node --test tests/levels.test.mjs
 ```
 
-This solves every level with the game's own rules and checks that every world in
-the table exists. It needs Node 20 or newer, and nothing else. `LK.check()` in
-the browser console lists the same results for the levels.
+They solve every level with the game's own rules, and check that every world in the table exists and looks different from the one next door.
+They also check that tapping every mirror once doesn't win, that always taking the turn that lights the most boats doesn't win either, that the clock leaves time to think, and that the first seven chapters keep getting harder.
+The daily level and the long watch have to pass the same checks.
+
+To see how hard each level is, and why:
+
+```bash
+node tests/difficulty.mjs
+```
+
+The number at the end of each line puts five things together: how many mirrors a careful player has to decide on, how many wrong ways come within one boat of the answer, how many mirrors serve two beams, how far off the obvious way ends up, and whether the whale, the tide or the wind can spoil a right answer.
+`LK.check()` in the browser console lists the answers too.
 
 ## How it's made
 

@@ -1,11 +1,11 @@
-// Solves every level in index.html with the game's own rules, tries the level maker, and checks that every level has a world of its own.
-// Run it after adding or changing a level: node tests/levels.test.mjs
+// Solves every level in index.html with the game's own rules, checks that none gives in to a lazy way of playing,
+// tries the level maker, and checks that every level has a world of its own.
+// Run it after adding or changing a level: node --test tests/levels.test.mjs
 // Needs Node 20 or newer. There is nothing to install.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { page, rules, measure } from './difficulty.mjs';
 
-const page = readFileSync(process.env.PAGE_FILE || new URL('../index.html', import.meta.url), 'utf8');
 const start = page.indexOf('/* ---------- Rules'), end = page.indexOf('/* ---------- The harbour');
 assert.ok(start > 0 && end > start, 'index.html should have its Rules, Levels and level maker sections, and The harbour after the worlds');
 // Everything up to the first screen is plain data and functions, so it runs without a browser. This stands in for the two things it asks one: does the player want less motion, and how large is the window?
@@ -13,45 +13,102 @@ Object.assign(globalThis, { innerWidth: 1280, innerHeight: 720 });
 const { LEVELS, CHAPTERS, FIRST_24, NIGHTS, TONIGHT, PIECES, CELLS, parse, solve, makeLevel, PLACES, SKIES, WEATHERS, STORMS, STYLES, MODELS, KIND, WORLDS, CHAPTER_WORLDS, worldOf, world } = new Function('matchMedia',
   `'use strict'; ${page.slice(start, end)}; return { LEVELS, CHAPTERS, FIRST_24, NIGHTS, TONIGHT, PIECES, CELLS, parse, solve, makeLevel, PLACES, SKIES, WEATHERS, STORMS, STYLES, MODELS, KIND, WORLDS, CHAPTER_WORLDS, worldOf, world };`)(() => ({ matches: false, addEventListener() {} }));
 const music = page.slice(page.indexOf('/* ---------- Music'), page.indexOf('/* ---------- The mixing desk')), PIECES_OF_MUSIC = [...music.slice(music.indexOf('PIECES_OF_MUSIC')).matchAll(/^ {2}([a-z]\w*): \{/gm)].map(m => m[1]);
+const { SECOND_70, COLS, ROWS, trace } = rules;
 
 const unique = list => new Set(list).size === list.length;
 const printable = /^[\x20-\x7e–—’…]*$/; // the embedded lettering has these characters and no others
+const results = new Map(LEVELS.map(level => [level, measure(level)])), measured = level => results.get(level);
+const TEACH = 3; // the first levels of the game, where tapping everything may still win
+const STORY = SECOND_70.length; // the chapters that climb to the great storm. Each of the later ones starts over with a piece of its own
+const average = list => list.reduce((a, b) => a + b, 0) / list.length;
+const rowsOf = level => level.map.trim().split(/\s*[|\n]\s*/).map(row => row.split(/\s+/));
+const turnsIn = level => parse(level).slots.reduce((sum, [, mask]) => sum + mask, 0); // the most turns that make sense: one for a mirror or a rope, three for a lamp
+
+function checkPieces(level, lamps = 2) { // everything a map needs before anybody can play it
+  const rows = rowsOf(level), tokens = rows.flat(), count = pieces => tokens.filter(token => pieces.includes(token[0])).length;
+  assert.ok(rows.every(row => row.length === rows[0].length), 'the rows should be equally long');
+  assert.ok(rows[0].length >= 5 && rows[0].length <= COLS && rows.length >= 5 && rows.length <= ROWS, `a chart is 5 to ${COLS} squares wide and 5 to ${ROWS} tall`);
+  for (const token of tokens) assert.ok(token === '.' || PIECES[token[0]] && (token[0] === 'O' ? /^O\d$/ : /^(.|[/\\sS]\d)$/).test(token), `"${token}" is not a piece`);
+
+  const board = parse(level);
+  assert.ok(board.lights.length >= 1 && board.lights.length <= lamps, `a level has one lighthouse, or up to ${lamps}`);
+  assert.ok(board.boats.length, 'there are no boats');
+  assert.ok(count('W') === count('w') && count('W') <= 1, 'a whale needs both of its spots, W and w');
+  assert.ok(!count('RV') || count('rP'), 'a boat with a red flag needs red glass or a clear stone');
+  assert.ok(!count('UV') || count('uP'), 'a boat with a blue flag needs blue glass or a clear stone');
+  assert.equal(count('b'), count('g') ? 1 : 0, 'shutters need one bell, and a bell needs a shutter');
+  for (const token of tokens.filter(token => token[1] && token[0] !== 'O')) assert.ok(tokens.filter(other => other[1] === token[1] && other[0] !== 'O').length > 1, `nothing else is on rope ${token[1]}`);
+  for (const pool of new Set(tokens.filter(token => token[0] === 'O'))) assert.equal(tokens.filter(token => token === pool).length, 2, `${pool} should be there twice`);
+  if (level.reach) assert.ok(Number.isInteger(level.reach) && level.reach >= 2 && level.reach <= 8, 'the light should reach from 2 to 8 squares in fog');
+  for (const i of board.lights) if (!board.cells[i].turns) assert.ok(trace(board, board.leans).runs.some(run => run.y0 * board.cols + run.x0 === i), 'a lighthouse shines off the chart');
+}
+
+function checkPlay(m, n) { // n mirrors, ropes or lamps to decide on
+  assert.ok(m.wins, 'it cannot be solved');
+  assert.ok(!m.startsSolved, 'it is already solved at the start');
+  assert.ok(m.all >= 1 && m.each >= 1, 'tapping every mirror once wins');
+  assert.ok(n < 5 || m.trap > 0, 'always taking the turn that lights the most boats wins');
+}
 
 test('chapters', () => {
+  assert.equal(CHAPTERS.length, 15);
   assert.ok(unique(CHAPTERS.map(c => c.id)), 'two chapters share an id');
   assert.ok(unique(LEVELS.map(l => l.id)), 'two levels share an id, so they would share their stars too');
   assert.ok(unique(LEVELS.map(l => l.name)), 'two levels share a name');
+  assert.ok(unique(LEVELS.map(l => l.hint)), 'two levels share a hint');
   assert.ok(unique(LEVELS.map(l => l.map.replace(/[\s|]/g, ''))), 'two levels are the same');
   for (const c of CHAPTERS) {
-    assert.ok(c.levels.length, `${c.name} has no levels`);
+    assert.equal(c.levels.length, 10, `${c.name} should have ten levels`);
     assert.match(c.name + c.log, printable, `${c.name} uses a character the lettering doesn't have`);
   }
-  for (const id of FIRST_24) assert.ok(LEVELS.some(l => l.id === id), `${id} is gone, so progress saved in the first version would be lost`);
+});
+
+test('saves from earlier versions', () => {
+  assert.equal(SECOND_70.length, 7); assert.ok(SECOND_70.every(ids => ids.length === 10));
+  for (const id of FIRST_24) assert.ok(SECOND_70.flat().includes(id), `${id} is in no chapter, so a save from the first version would lose its place`);
+  for (const [c, ids] of SECOND_70.entries()) for (const id of ids) { const now = LEVELS.find(l => l.id === id); assert.ok(!now || now.chapter === c, `${id} moved to another chapter`); }
+  // These nine teach the same thing on a new chart, so their stars still count. Any other new puzzle needs an id nobody has stars for.
+  const kept = 'first-light pass-it-on the-long-way-round set-in-stone split-the-light tied-together red-sky-at-night a-visitor two-keepers'.split(' ');
+  assert.deepEqual(LEVELS.filter(l => SECOND_70.flat().includes(l.id)).map(l => l.id), kept);
 });
 
 test('levels', async t => {
   for (const level of LEVELS) await t.test(`${CHAPTERS[level.chapter].name}, ${level.n + 1}: ${level.name}`, () => {
-    const tokens = level.map.trim().split(/[\s|]+/), has = pieces => tokens.some(token => pieces.includes(token[0]));
-    assert.equal(tokens.length, CELLS, 'the map should be nine rows of seven');
-    for (const token of tokens) assert.ok(token === '.' || PIECES[token[0]] && /^.\d?$/.test(token), `"${token}" is not a piece`);
+    const m = measured(level), nth = LEVELS.indexOf(level), turns = turnsIn(level);
+    checkPieces(level, level.chapter < STORY ? 2 : 3);
     assert.match(level.name + level.hint, printable, "the name or hint uses a character the lettering doesn't have");
-
-    const board = parse(level);
-    assert.ok(board.lights.length, 'there is no lighthouse');
-    assert.ok(board.boats.length, 'there are no boats');
-    assert.equal(has('W'), has('w'), 'a whale needs both of its spots, W and w');
-    assert.ok(!has('R') || has('rP'), 'a red boat needs red glass or a clear stone');
-    assert.ok(!has('U') || has('uP'), 'a blue boat needs blue glass or a clear stone');
-    assert.ok(!has('V') || has('P') || has('r') && has('u'), 'a violet boat needs red and blue light');
-    for (const token of tokens.filter(token => token[1])) assert.ok(tokens.filter(other => other[1] === token[1] && (other[0] === 'O') === (token[0] === 'O')).length > 1, `nothing else has the number ${token[1]}`);
-    for (const pool of new Set(tokens.filter(token => token[0] === 'O'))) assert.equal(tokens.filter(token => token === pool).length, 2, `${pool} should be there twice`);
-    if (level.reach != null) assert.ok(Number.isInteger(level.reach) && level.reach >= 2 && level.reach <= 8, 'the light should reach from 2 to 8 squares in fog');
-
-    const { wins, startsSolved, taps } = solve(level);
-    assert.ok(wins.length, 'it cannot be solved');
-    assert.ok(!startsSolved, 'it is already solved at the start');
-    assert.equal(level.taps, taps, `the fewest turns should be ${taps}`);
+    assert.equal(level.taps, m.taps, `the fewest turns should be ${m.taps}`);
+    if (nth < TEACH) return assert.ok(m.wins && !m.startsSolved);
+    checkPlay(m, m.groups);
+    assert.ok(m.taps >= turns * .2 && m.taps <= turns * .75, `${m.taps} turns of ${turns}: too few or too many`);
+    assert.ok(m.answers <= 2, `there are ${m.answers} different answers`);
+    assert.ok(level.seconds >= 40 + m.tries * 1.8, `${level.seconds} seconds is short for ${m.tries} decisions`); // nobody should need to hurry
   });
+});
+
+test('no lazy way through', () => {
+  for (const rest of [LEVELS.filter((l, nth) => nth >= TEACH && l.chapter < STORY), LEVELS.filter(l => l.chapter >= STORY)]) {
+    const far = rest.filter(l => Math.min(measured(l).all, measured(l).each) >= 2);
+    assert.ok(far.length >= rest.length - 6, `tapping every mirror once comes within one turn of an answer on ${rest.length - far.length} levels`);
+    const share = average(rest.map(l => measured(l).taps / turnsIn(l)));
+    assert.ok(share > .35 && share < .6, `on average ${(share * 100).toFixed()}% of the mirrors need a turn`);
+  }
+});
+
+test('difficulty climbs', () => {
+  const all = CHAPTERS.map((_, c) => LEVELS.filter(l => l.chapter === c).map(l => measured(l).hard)), by = all.slice(0, STORY), means = by.map(average);
+  for (let c = 1; c < by.length; c++) assert.ok(means[c] > means[c - 1], `${CHAPTERS[c].name} (${means[c].toFixed(1)}) is no harder than ${CHAPTERS[c - 1].name} (${means[c - 1].toFixed(1)})`);
+  for (const [c, hard] of by.entries()) {
+    for (let n = 1; n < 10; n++) if (LEVELS[c * 10 + n].teaches !== true) assert.ok(hard[n] > Math.max(...hard.slice(0, n)) - 1.2 || hard[n] < 6.5, `${LEVELS[c * 10 + n].name} is a step back`); // an easy level is there to teach a piece
+    assert.equal(Math.max(...hard), hard[9], `${CHAPTERS[c].name} should end with its hardest level`);
+    assert.ok(average(hard.slice(5)) > average(hard.slice(0, 5)) + .5, `${CHAPTERS[c].name} hardly climbs`);
+  }
+  assert.equal(Math.max(...all.flat()), by[6][9], 'the great storm should be the hardest level of all');
+  for (const [k, hard] of all.slice(STORY).entries()) { // each of these starts easy, with its new piece, and has its hardest level near the end
+    const { name } = CHAPTERS[STORY + k];
+    assert.ok(hard[0] < average(hard), `${name} should start with an easy level`);
+    assert.ok(hard.indexOf(Math.max(...hard)) > 4, `${name} has its hardest level in the first half`);
+  }
 });
 
 test('worlds', async t => {
@@ -64,7 +121,7 @@ test('worlds', async t => {
   await t.test('every chapter and every level has one', () => { for (const c of CHAPTERS) known(CHAPTER_WORLDS[c.id] || [], c.name); for (const l of LEVELS) known(WORLDS[l.id] || [], l.name); for (const id in WORLDS) assert.ok(LEVELS.some(l => l.id === id), `there is a world for ${id}, but no such level`); });
   await t.test('no two are the same, and next-door levels are clearly different', () => {
     assert.ok(unique(LEVELS.map(l => WORLDS[l.id].slice(0, 4).join())), 'two levels have the same place, sky, weather and style');
-    for (const [k, l] of LEVELS.entries()) if (k) { const a = WORLDS[LEVELS[k - 1].id], b = WORLDS[l.id]; assert.notEqual(a[0], b[0], `${LEVELS[k - 1].name} and ${l.name} are in the same place`); assert.notEqual(a[1], b[1], `${LEVELS[k - 1].name} and ${l.name} have the same sky`); assert.notEqual(String([a[4]].flat()[0]), String([b[4]].flat()[0]), `${LEVELS[k - 1].name} and ${l.name} have the same music`); }
+    for (const [k, l] of LEVELS.entries()) if (k) { const was = LEVELS[k - 1], a = WORLDS[was.id], b = WORLDS[l.id]; for (const [n, what] of ['place', 'sky', 'weather', 'style', 'music'].entries()) assert.notEqual(String([a[n]].flat()[0]), String([b[n]].flat()[0]), `${was.name} and ${l.name} have the same ${what}`); }
   });
   await t.test('everything a place or a weather needs is there', () => {
     const model = (name, whose) => assert.ok(MODELS[String(name).split(':')[0]], `${whose}: there is no model called ${name}`);
@@ -78,12 +135,11 @@ test('worlds', async t => {
 for (const [name, recipes, keep, tries] of [['the long watch', NIGHTS, 3, 3000], ['tonight’s storm', TONIGHT, 6, 4000]]) test(name, async t => {
   for (const [k, recipe] of recipes.entries()) await t.test(`recipe ${k + 1}`, () => {
     for (let seed = 1; seed <= 4; seed++) {
-      const level = makeLevel(recipe, seed * 7919, keep, tries);
-      assert.ok(level, `no level came out for seed ${seed}`);
-      const { wins, startsSolved, taps } = solve(level);
-      assert.ok(wins.length && !startsSolved, `seed ${seed} made a level that can't be played`);
-      assert.equal(level.taps, taps);
-      assert.ok(taps >= recipe.taps[0] && taps <= recipe.taps[1], `seed ${seed} needs ${taps} turns`);
+      const level = makeLevel(recipe, seed * 7919, keep, tries), m = measure(level), far = m.groups > 4 ? 2 : 1;
+      checkPieces(level); checkPlay(m, m.groups);
+      assert.ok(m.all >= far && m.each >= far, `seed ${seed}: tapping every mirror once is too close to an answer`);
+      assert.equal(level.taps, m.taps);
+      assert.ok(m.taps >= recipe.taps[0] && m.taps <= recipe.taps[1], `seed ${seed} needs ${m.taps} turns`);
       if (seed === 1) assert.equal(makeLevel(recipe, 7919, keep, tries).map, level.map, 'the same seed should always make the same level');
     }
   });
