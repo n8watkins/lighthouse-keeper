@@ -1,3 +1,5 @@
-# Everything stays at home except the page.
+# Everything stays at home except the page and its music.
 *
 !/index.html
+!/music/
+!/music/*.mp3

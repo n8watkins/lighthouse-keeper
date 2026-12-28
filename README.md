@@ -10,8 +10,9 @@ boat before the storm hits.
 **Play it at [lighthousekeeper.n8builds.dev](https://lighthousekeeper.n8builds.dev).**
 
 Or open `index.html` in a browser. The whole game is that one file: there is
-nothing to install or build, and it works offline. It needs WebGL 2, which
-current browsers have.
+nothing to install or build, and it works offline, with the music it writes
+for itself. The recordings in `music/` play when the game is served by a web
+server. It needs WebGL 2, which current browsers have.
 
 - **Mouse or touch:** tap a mirror to turn it.
 - **Keyboard:** arrow keys move between mirrors, Enter or Space turns one. Esc
@@ -35,9 +36,11 @@ Progress is saved in the browser.
   Each of them starts easy again.
   The last chapter uses everything.
 - **A different world for every level.**
-  25 places, 24 skies, 20 kinds of weather, 13 drawing styles and 24 pieces of music, mixed so that no two levels are the same.
-  Two levels in a row never share a place, a sky, a weather, a style or a tune.
+  25 places, 24 skies, 20 kinds of weather, 13 drawing styles and 19 recordings, mixed so that no two levels are the same.
+  Two levels in a row never share a place, a sky, a weather, a style or a kind of music.
   The storm at the end of the clock fits the weather, whether that is rain, snow, sand or a sky full of meteors.
+- **Music that does not stop:** every place has a playlist of string quartets, solo piano, orchestra or Swedish folk fiddle that goes round for as long as you stay.
+  The recordings are public domain, and [music/CREDITS.md](music/CREDITS.md) says who played what and where each one came from.
 - **Ports of the world:** every port is another place, another time and another way of drawing, with its own lighthouse, boats, people and music.
   Nine so far: Tomonoura in 1859 (woodblock), Santa Monica today (pop art), New York in 1930 (poster), San Francisco in 1854 (engraving), Alexandria in 240 BC (mosaic), Dover in 1066 (embroidery), Singapore in 2219 (circuit board), Apia in 1895 (bark cloth) and Cascais in 1868 (painted tiles).
   Each one is played on the chart of a level from the first seven chapters.
@@ -117,6 +120,8 @@ They solve every level with the game's own rules, and check that every world in 
 They also check that tapping every mirror once doesn't win, that always taking the turn that lights the most boats doesn't win either, that the clock leaves time to think, and that the first seven chapters keep getting harder.
 The daily level and the long watch have to pass the same checks.
 
+A new place needs music too: give it a line in the `PLACE_MUSIC` table, and run `node --test tests/music.test.mjs`.
+
 To see how hard each level is, and why:
 
 ```bash
@@ -128,12 +133,18 @@ The number at the end of each line puts five things together: how many mirrors a
 
 ## How it's made
 
-There are no libraries and no picture or sound files. The models, the seas, the
-weather and the instruments are all worked out in the browser, some of them while
-the game loads and the rest when a level first needs them. The music builds as
-the storm gets closer. The picture on the loading screen is the title's own
-island, drawn once from the 3D scene and kept as flat shapes, so that it is there
-right away.
+There are no libraries and no picture files. The models, the seas, the weather,
+the sound effects and the instruments are all worked out in the browser, some of
+them while the game loads and the rest when a level first needs them. The picture
+on the loading screen is the title's own island, drawn once from the 3D scene and
+kept as flat shapes, so that it is there right away.
+
+The music is the recordings in `music/`, credited in
+[music/CREDITS.md](music/CREDITS.md). Nothing is fetched before the first tap or
+while the music slider is at nothing. A piece is fetched whole, and only the one
+playing and the one after it are kept. If no recording can be had, as when
+`index.html` is opened from a folder, the game plays the music it writes for
+itself, which builds as the storm gets closer.
 
 ## Fonts
 

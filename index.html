@@ -6413,7 +6413,7 @@ const grand = {
     const rocks = [], rafts = []; for (const p of this.things) if (p.type === 'table') { if (!p.a && !p.b) rocks.push([p.x, p.z, 1.62]); } else if (p.type !== 'rail') (['wall', 'light', 'relay', 'socket', 'lamp'].includes(p.type) ? rocks : rafts).push([p.x, p.z, p.type === 'relay' ? .55 : .40]); for (let x = -3; x <= 3; x += .5) rocks.push([x, 0, Math.abs(x) > 2 ? .45 : .72]);
     world.scene = 'grand'; world.storm = 0; world.bits.length = 0; world.enter(w, 0); world.paintShore(rocks, rafts, 0, 0, 30); island.shored = false;
     this.cable = this.wire(); this.beam = shineAll(board, this.state); this.follow(false, still.matches ? 0 : 3.1); this.intro = still.matches ? 0 : 3.6;
-    show('game'); $('game').classList.remove('home'); $('game').classList.add('grand'); $('shores').hidden = false; $('ask').hidden = false; $('levelChapter').textContent = PLACES[w.place].name; this.arrive(); this.count(); sound.full = null; sound.muffle(false); sound.play(w.tune);
+    show('game'); $('game').classList.remove('home'); $('game').classList.add('grand'); $('shores').hidden = false; $('ask').hidden = false; $('levelChapter').textContent = PLACES[w.place].name; this.arrive(); this.count(); sound.full = null; sound.muffle(false); sound.play(w);
     if (this.intro) { $('game').classList.add('arriving'); later(this.intro * .8, () => $('game').classList.remove('arriving')); } toast(level.name, level.line); say(`${level.name}. ${level.line}`);
   },
   angle(m, n) { return m.kind === 'mirror' || m.kind === 'splitter' ? (n ^ (m.side & 1) ? -Math.PI / 4 : Math.PI / 4) : m.kind === 'table' ? -n * quarter : n; },
@@ -6571,6 +6571,56 @@ const grand = {
 };
 const DISTANT = new Set(['midtown0', 'midtown1', 'brooklyn0', 'isle35', 'yorkBridge', 'yorkSkyline', 'yorkLiberty', 'yorkAirship', 'harborBulb', 'harborStop']);
 const SCENE_GLOW = { midtown0: [5, 2.8], midtown1: [3.6, 2.1], brooklyn0: [5, 1.8], isle35: [1, 2.2], yorkBridge: [2.6, 0] };
+
+/* ---------- Recorded music: which recordings there are and which of them play where. Plain data and two small functions; no sound and no browser in here. ----------
+   The recordings are in music/, and music/CREDITS.md says where each one came from. type: the kind of music. key: the home note (0 is C, 9 is A) and m if it is minor, which the sounds of the game are tuned to. */
+const RECORDINGS = {
+  'borodin-nocturne': { type: 'quartet', key: '9' }, 'haydn-lark': { type: 'quartet', key: '9' }, 'dvorak-lento': { type: 'quartet', key: '2m' }, 'dvorak-vivace': { type: 'quartet', key: '5' },
+  'mendelssohn-allegro': { type: 'quartet', key: '5m' }, 'mendelssohn-scherzo': { type: 'quartet', key: '5m' },
+  'mendelssohn-hebrides': { type: 'orchestra', key: '11m' }, 'grieg-anitra': { type: 'orchestra', key: '9m' }, 'borodin-steppes': { type: 'orchestra', key: '9' }, 'grieg-aase': { type: 'orchestra', key: '11m' }, 'beethoven-egmont': { type: 'orchestra', key: '5m' },
+  'chopin-nocturne-9-2': { type: 'piano', key: '3' }, 'bach-aria': { type: 'piano', key: '7' }, 'chopin-nocturne-15-1': { type: 'piano', key: '5' }, 'chopin-mazurka': { type: 'piano', key: '9m' }, 'bach-variation-13': { type: 'piano', key: '7' }, 'chopin-waltz': { type: 'piano', key: '9m' },
+  'polska-c': { type: 'fiddle', key: '0' }, 'polska-d': { type: 'fiddle', key: '2' },
+};
+// type: what the list is heard as. open: a visit starts with one of these, all of that type, and not the one it started with last time. then: what else comes round
+const PLAYLISTS = {
+  title: { type: 'mixed', open: ['borodin-nocturne', 'mendelssohn-hebrides', 'chopin-nocturne-9-2'], then: [] },
+  calmPiano: { type: 'piano', open: ['bach-aria', 'chopin-nocturne-15-1', 'chopin-nocturne-9-2'], then: ['haydn-lark'] },
+  calmQuartet: { type: 'quartet', open: ['haydn-lark', 'borodin-nocturne'], then: ['bach-aria'] },
+  lonelyPiano: { type: 'piano', open: ['chopin-mazurka', 'chopin-nocturne-15-1'], then: ['dvorak-lento'] },
+  lonelyQuartet: { type: 'quartet', open: ['dvorak-lento', 'borodin-nocturne'], then: ['chopin-mazurka'] },
+  lightPiano: { type: 'piano', open: ['bach-variation-13', 'bach-aria'], then: ['chopin-waltz', 'grieg-anitra'] },
+  folk: { type: 'fiddle', open: ['polska-c', 'polska-d'], then: ['chopin-mazurka'] },
+  dance: { type: 'quartet', open: ['dvorak-vivace', 'mendelssohn-scherzo'], then: ['grieg-anitra', 'chopin-waltz'] },
+  newWorld: { type: 'quartet', open: ['dvorak-vivace', 'dvorak-lento'], then: ['chopin-waltz'] },
+  wide: { type: 'orchestra', open: ['borodin-steppes', 'mendelssohn-hebrides'], then: ['grieg-aase'] },
+  caravan: { type: 'orchestra', open: ['borodin-steppes', 'grieg-anitra'], then: ['borodin-nocturne'] },
+  solemn: { type: 'orchestra', open: ['grieg-aase', 'mendelssohn-hebrides'], then: ['dvorak-lento'] },
+  stormQuartet: { type: 'quartet', open: ['mendelssohn-allegro', 'mendelssohn-scherzo'], then: ['beethoven-egmont'] },
+  stormOrchestra: { type: 'orchestra', open: ['beethoven-egmont', 'mendelssohn-hebrides'], then: ['mendelssohn-allegro'] },
+};
+// A place is a level's art, so the music goes with the place. Each place has a list, and one of another type for when the level before already had that type.
+// The ports and the grand harbors: nothing recorded so far is from Japan, Samoa, Portugal or the other homes of these places, so these are the closest in mood.
+const PLACE_MUSIC = {
+  harbour: ['calmPiano', 'calmQuartet'], skerries: ['lonelyQuartet', 'lonelyPiano'], reef: ['lightPiano', 'calmQuartet'], nets: ['folk', 'lonelyPiano'], painted: ['dance', 'caravan'],
+  whale: ['wide', 'lonelyQuartet'], storm: ['stormQuartet', 'stormOrchestra'], blossom: ['calmQuartet', 'lightPiano'], tropics: ['dance', 'lightPiano'], windmills: ['folk', 'dance'],
+  fjord: ['solemn', 'folk'], autumn: ['calmQuartet', 'folk'], volcano: ['stormOrchestra', 'stormQuartet'], desert: ['caravan', 'lonelyPiano'], ruins: ['solemn', 'lonelyPiano'],
+  castle: ['stormOrchestra', 'calmPiano'], graveyard: ['lonelyPiano', 'solemn'], city: ['lonelyPiano', 'newWorld'], clockwork: ['lightPiano', 'dance'], fair: ['dance', 'folk'],
+  mangrove: ['lonelyQuartet', 'lightPiano'], mushrooms: ['lightPiano', 'dance'], crystals: ['calmPiano', 'calmQuartet'], clouds: ['calmQuartet', 'wide'], stars: ['wide', 'calmPiano'],
+  tomonoura: ['calmQuartet'], apia: ['calmPiano'], cascais: ['lonelyPiano'], santamonica: ['dance'], newyork: ['newWorld'], liner: ['newWorld'], sanfrancisco: ['folk'], alexandria: ['caravan'], dover: ['solemn'], singapore: ['lightPiano'],
+};
+const LEVEL_MUSIC = {}; // worked out along the levels, so that the type of music changes from each one to the next
+LEVELS.reduce((before, level) => {
+  const [first, other] = PLACE_MUSIC[worldOf(level).place], name = PLAYLISTS[first].type === before && other ? other : first;
+  LEVEL_MUSIC[level.id] = name; return PLAYLISTS[name].type;
+}, null);
+const playlistOf = (w, level) => (w === HOME || w === MORNING ? 'title' : LEVEL_MUSIC[level?.id] || PLACE_MUSIC[w.place]?.[0] || 'title');
+// The order of a playlist, which never ends: a piece to start with, then the rest shuffled, then all of them shuffled again and again. No piece follows itself
+function playOrder(name, lastOpener, random = Math.random) {
+  const { open, then } = PLAYLISTS[name], all = [...open, ...then], shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const openers = open.filter(id => id !== lastOpener), first = openers[random() * openers.length | 0];
+  let queue = [first, ...shuffle(all.filter(id => id !== first))], last = null;
+  return { first, next() { if (!queue.length) { queue = shuffle([...all]); if (queue[0] === last) queue.push(queue.shift()); } return last = queue.shift(); } };
+}
 
 /* ---------- Instruments. Every sound is worked out here, sample by sample, while the game loads. ---------- */
 const RATE = 32000, pitch = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -7216,13 +7266,72 @@ function arrange(p) { // turn a piece into a long list of single notes, with the
 const HELD = { string: [.55, .9], choir: [.6, 1], reed: [.05, .12], pipe: [.07, .16], stab: [.012, .07] }; // instruments that hold a note: seconds to swell, seconds to fade
 const LOUD = { harp: .44, piano: .40, box: .20, glass: .24, bass: .42, string: .20, choir: .20, reed: .24, pipe: .24, stab: .27, drum: .50, tick: .20, shake: .11, boom: .42 };
 const ROOMY = { pad: .30, arp: .34, tune: .36, bass: .05, drum: .10, drive: .16 };
+
+/* The record player. Each piece is fetched whole, because the site does not answer requests for part of a file, and played by one of two audio elements that hand over to each other.
+   Only the piece that plays and the one that comes next are in memory. What cannot be fetched is skipped, and if nothing can be had the written tune of the place stands in. */
+const RECORD_GAIN = .62; // the recordings are all at -20 LUFS; this puts them where the written music is, under the sounds of the game
+const FADE = 4, SWAP = 2.5, AHEAD = 60, PATIENCE = 8, AGAIN = 90; // seconds: from piece to piece, from list to list, how early the next is fetched, how long silence lasts before the written tune, how long a file that failed is left alone
+const SILENCE = () => { const n = 800, b = new DataView(new ArrayBuffer(44 + n)), word = (at, s) => [...s].forEach((c, i) => b.setUint8(at + i, c.charCodeAt(0))); word(0, 'RIFF'); b.setUint32(4, 36 + n, true); word(8, 'WAVEfmt '); [[16, 16, 4], [20, 1, 2], [22, 1, 2], [24, 8000, 4], [28, 8000, 4], [32, 1, 2], [34, 8, 2], [40, n, 4]].forEach(([at, v, size]) => (size === 4 ? b.setUint32(at, v, true) : b.setUint16(at, v, true))); word(36, 'data'); for (let i = 44; i < 44 + n; i++) b.setUint8(i, 128); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
+const records = {
+  decks: null, list: null, on: null, coming: null, held: false, since: null, silence: null, failed: new Map(),
+
+  build(ctx, to) {
+    if (!ctx.createMediaElementSource || typeof Audio === 'undefined') return;
+    this.decks = [0, 1].map(() => { const el = new Audio(), gain = ctx.createGain(); el.preload = 'auto'; gain.gain.value = 0; ctx.createMediaElementSource(el).connect(gain); gain.connect(to); return { el, gain, url: null, id: null }; });
+  },
+  tap() { // phones only let an element play that a tap has started, so both are started with a moment of nothing
+    for (const d of this.decks || []) if (d.url) { if (d.blocked) this.start(d); } else if (!d.free) { d.el.src = this.silence ||= SILENCE(); d.el.play().then(() => { d.free = true; }, () => {}); }
+  },
+  start(d) { d.blocked = false; d.el.play().catch(e => { if (e.name === 'NotAllowedError' && d.url) d.blocked = true; }); },
+  ramp(d, to, seconds) { const g = d.gain.gain, t = sound.ctx.currentTime, from = g.value; g.cancelScheduledValues(t); g.setValueAtTime(from, t); g.linearRampToValueAtTime(to, t + seconds); },
+  clear(d) { if (!d.url) return; d.el.pause(); d.el.removeAttribute('src'); d.el.load(); URL.revokeObjectURL(d.url); d.url = d.id = null; d.dies = 0; d.blocked = false; d.gain.gain.cancelScheduledValues(0); d.gain.gain.value = 0; },
+  drop() { const c = this.coming; if (!c) return; this.coming = null; c.stop.abort(); if (c.url) URL.revokeObjectURL(c.url); },
+  lost(id) { return Date.now() - (this.failed.get(id) ?? -Infinity) < AGAIN * 1000; },
+  opened(list, id) { try { const all = JSON.parse(localStorage.getItem('lighthouse-keeper-music')) || {}; if (id) localStorage.setItem('lighthouse-keeper-music', JSON.stringify({ ...all, [list]: id })); return all[list]; } catch { return undefined; } }, // which piece a list started with, so that the next visit starts with another
+  fetch() { // the next piece that the list and the network allow
+    const list = this.list, order = this.on?.list === list ? this.on.order : playOrder(list, this.opened(list)), { open, then } = PLAYLISTS[list];
+    let id = null; for (let k = 0; !id && k < 2 * (open.length + then.length); k++) { const next = order.next(); if (next !== this.on?.id && !this.lost(next)) id = next; }
+    if (!id) return;
+    const coming = this.coming = { id, list, order, url: null, stop: new AbortController() }, slow = setTimeout(() => coming.stop.abort(), 240000);
+    fetch(`music/${id}.mp3`, { signal: coming.stop.signal }).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+      .then(blob => { if (this.coming === coming) coming.url = URL.createObjectURL(blob); })
+      .catch(() => { if (this.coming === coming) { this.coming = null; this.failed.set(id, Date.now()); } })
+      .finally(() => clearTimeout(slow));
+  },
+  change() { // the piece that was waiting takes over
+    const c = this.coming, was = this.on, d = this.decks.find(x => x !== was), turning = was && was.list !== c.list, seconds = was && !was.el.ended ? (turning ? SWAP : FADE) : .8;
+    this.coming = null; this.clear(d); Object.assign(d, { url: c.url, id: c.id, list: c.list, order: c.order }); d.el.src = c.url; this.start(d); this.ramp(d, RECORD_GAIN, seconds);
+    if (was) if (was.el.ended) this.clear(was); else { this.ramp(was, 0, seconds); was.dies = sound.ctx.currentTime + seconds + .1; }
+    if (!was || was.list !== c.list) this.opened(c.list, c.id);
+    this.on = d; this.since = null; sound.stop(seconds);
+  },
+  step() { // many times a second: keep the music going
+    const ctx = sound.ctx; if (!this.decks || !this.list) return;
+    const off = !(sound.loudness.music > 0);
+    if (off || document.hidden || ctx.state !== 'running') { if (!this.held) for (const d of this.decks) if (d.url) d.el.pause(); this.held = true; this.since = null; if (off) this.drop(); return; }
+    if (this.held) { this.held = false; for (const d of this.decks) if (d.url && !d.el.ended) this.start(d); }
+    const now = ctx.currentTime;
+    for (const d of this.decks) if (d.dies && now >= d.dies) this.clear(d);
+    if (this.on?.el.error) { this.failed.set(this.on.id, Date.now()); this.clear(this.on); this.on = null; }
+    const on = this.on, turning = !on || on.list !== this.list, over = !!on?.el.ended, left = on ? on.el.duration - on.el.currentTime : 0, fading = this.decks.some(d => d.dies);
+    if (this.coming && this.coming.list !== this.list) this.drop();
+    if (!this.coming && !fading && (turning || over || left < AHEAD)) this.fetch(); // never a third piece: not while one is still fading away
+    if (this.coming?.url && !fading && (turning || over || left <= FADE)) return this.change();
+    // nothing recorded can be heard: after a while, or at once if nothing can be had, the tune of this place is written out, as it was before there were recordings
+    if (on && !over) { this.since = null; return; }
+    this.since ??= now; const { open, then } = PLAYLISTS[this.list];
+    if (!sound.piece && sound.tune !== undefined && (now - this.since > PATIENCE || [...open, ...then].every(id => this.lost(id)))) sound.write(sound.tune);
+  },
+  heard() { return this.on && !this.on.el.ended && !sound.piece ? RECORDINGS[this.on.id] : null; }, // the recording that the sounds of the game have to be in tune with
+};
+
 const sound = {
-  ctx: null, loudness: { music: .8, fx: .8 }, storm: 0, piece: null, calls: 6, muffled: false, ready: false,
+  ctx: null, loudness: { music: .8, fx: .8 }, storm: 0, piece: null, calls: 6, muffled: false, ready: false, records,
 
   wake() { // browsers only allow sound after a tap
-    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume?.(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume?.(); records.tap(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C || !this.ready) return;
-    try { this.build(new C({ latencyHint: 'interactive' })); this.ctx.resume?.(); this.timer = setInterval(() => this.tick(), 60); } catch { this.ctx = null; }
+    try { this.build(new C({ latencyHint: 'interactive' })); this.ctx.resume?.(); records.tap(); this.timer = setInterval(() => this.tick(), 60); } catch { this.ctx = null; }
   },
   build(ctx) {
     this.ctx = ctx; const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, buffer = t => { if (t.made) return t.made; const two = t.right !== t.left, b = ctx.createBuffer(two ? 2 : 1, t.left.length, RATE); b.getChannelData(0).set(t.left); if (two) b.getChannelData(1).set(t.right); t.left = b.getChannelData(0); t.right = two ? b.getChannelData(1) : t.left; return t.made = b; }; // from here on the tape is what the buffer holds, so that no sound is kept twice
@@ -7236,7 +7345,8 @@ const sound = {
     this.softDry = soft(this.musicLevel); this.softWet = soft(this.musicRoom); this.duckDry = gain(1, this.softDry); this.duckWet = gain(1, this.softWet);
     this.sway = ctx.createOscillator(); this.sway.frequency.value = 5.1; this.sway.start(); // vibrato
     this.air = {}; for (const n of ['sea', 'wind', 'rain']) { const s = ctx.createBufferSource(); s.buffer = this.tapes[n]; s.loop = true; const g = gain(0, this.fxLevel); if (n === 'wind') { const f = this.howl = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 1.1; s.connect(f); f.connect(g); } else s.connect(g); s.start(0, Math.random() * 3); this.air[n] = g; }
-    if (this.wanted) { const w = this.wanted; this.wanted = null; this.play(w); }
+    records.build(ctx, this.duckDry);
+    if (this.wanted) { const w = this.wanted; this.wanted = null; this.play(...w); }
   },
   fit(t) { // the echo has to be at the rate of the sound card
     const k = RATE / this.ctx.sampleRate, n = Math.floor(t.left.length / k) - 2, b = this.ctx.createBuffer(2, n, this.ctx.sampleRate); [t.left, t.right].forEach((a, c) => { const d = b.getChannelData(c); for (let i = 0; i < n; i++) { const x = i * k, j = x | 0; d[i] = (a[j] + (a[j + 1] - a[j]) * (x - j)) * Math.sqrt(k); } }); return b;
@@ -7249,8 +7359,13 @@ const sound = {
   tidy(keep) { for (const [all, made, mine] of [[ORCHESTRA, shop.kits, this.kits], [AMBIENCE, shop.tapes, this.tapes]]) for (const n in all) if (!keep.has(n) && made[n]) { delete made[n]; if (mine) delete mine[n]; } }, // instruments nobody has played for a while
 
   /* Music */
-  play(tune) { // the name of a piece, or [name, changes]
-    if (!this.ctx) { this.wanted = tune; return; } const name = tuneKey(tune); if (this.piece?.name === name) return;
+  play(w, level) { // the music of a world, and of a level if there is one
+    if (!this.ctx) { this.wanted = [w, level]; return; }
+    this.tune = w.tune; records.list = playlistOf(w, level); if (this.piece || !records.decks) this.write(w.tune); // the written tune is standing in: it follows the place, as it always did
+    records.step();
+  },
+  write(tune) { // the name of a written piece, or [name, changes]
+    const name = tuneKey(tune); if (this.piece?.name === name) return;
     this.stop(2.2); const ctx = this.ctx, p = arrange(scoreOf(tune)), dry = ctx.createGain(), wet = ctx.createGain(); dry.connect(this.duckDry); wet.connect(this.duckWet); dry.gain.value = wet.gain.value = 1;
     const layers = {}; for (const l in ROOMY) { const g = ctx.createGain(), s = ctx.createGain(); g.gain.value = this.share(l); s.gain.value = ROOMY[l]; g.connect(dry); g.connect(s); s.connect(wet); layers[l] = g; }
     this.piece = { name, p, dry, wet, layers, beat: 60 / p.bpm, start: ctx.currentTime + .35, next: 0, round: 0 };
@@ -7258,7 +7373,7 @@ const sound = {
   stop(seconds = 1.5) { const m = this.piece; if (!m) return; this.piece = null; this.glide(m.dry.gain, 0, seconds); this.glide(m.wet.gain, 0, seconds); setTimeout(() => { m.dry.disconnect(); m.wet.disconnect(); }, seconds * 1000 + 3500); },
   share(layer) { const s = this.full ?? this.storm; return { pad: .85, arp: lerp(.95, .8, s), tune: .95, bass: lerp(.45, 1, smooth(0, .4, s)), drum: smooth(.28, .55, s) * .9, drive: smooth(.55, .9, s) * .95 }[layer]; },
   tick(ahead = .28) { // write down the notes that are due in the next quarter of a second
-    const m = this.piece; if (!m || (this.ctx.state && this.ctx.state !== 'running' && !this.offline)) return;
+    records.step(); const m = this.piece; if (!m || (this.ctx.state && this.ctx.state !== 'running' && !this.offline)) return;
     const now = this.ctx.currentTime, whole = m.p.length * m.beat; if (now > m.start + m.round * whole + (m.p.notes[m.next]?.at || 0) * m.beat + .5) { const at = (now - m.start) / whole; m.round = Math.floor(at); const beat = (at - m.round) * m.p.length; m.next = Math.max(0, m.p.notes.findIndex(n => n.at >= beat)); }
     for (let guard = 0; guard < 4000; guard++) { const n = m.p.notes[m.next], t = m.start + (m.round * m.p.length + n.at) * m.beat; if (t > now + ahead) break; if (t > now - .02 && !(n.layer === 'drum' && this.share('drum') < .01) && !(n.layer === 'drive' && this.share('drive') < .01)) this.note(m.layers[n.layer], n.inst, n.midi, Math.max(now, t), n.vel, n.long * m.beat, n.pan); if (++m.next >= m.p.notes.length) { m.next = 0; m.round++; } }
   },
@@ -7272,7 +7387,8 @@ const sound = {
       if (inst === 'pipe') { const w = ctx.createGain(); w.gain.setValueAtTime(0, when); w.gain.linearRampToValueAtTime(rate * .006, when + Math.min(.6, long)); this.sway.connect(w); w.connect(s.playbackRate); s.onended = () => { this.sway.disconnect(w); w.disconnect(); }; }
     } else { g.gain.setValueAtTime(v, when); if (inst === 'piano' || inst === 'bass') g.gain.setTargetAtTime(0, when + long * 1.05, .16); s.start(when); s.stop(when + (inst === 'piano' || inst === 'bass' ? long * 1.05 + 1.1 : own?.ring ?? 3.4)); }
   },
-  now() { const m = this.piece; if (!m || !this.ctx) return { tones: [2, 6, 9], bass: 2 }; const beat = ((this.ctx.currentTime - m.start) / m.beat + m.p.length) % m.p.length; let c = m.p.harmony[0]; for (const h of m.p.harmony) if (h.at <= beat + .15) c = h; else break; return c; }, // the chord being played, so that everything you touch is in tune with it
+  now() { const r = records.heard(); if (r) { const home = parseInt(r.key); return { tones: [home, (home + (r.key.endsWith('m') ? 3 : 4)) % 12, (home + 7) % 12], bass: home }; } // a recording has no list of chords, so the home chord of its key
+    const m = this.piece; if (!m || !this.ctx) return { tones: [2, 6, 9], bass: 2 }; const beat = ((this.ctx.currentTime - m.start) / m.beat + m.p.length) % m.p.length; let c = m.p.harmony[0]; for (const h of m.p.harmony) if (h.at <= beat + .15) c = h; else break; return c; }, // the chord being played, so that everything you touch is in tune with it
   duck(to, back) { if (!this.ctx) return; const t = this.ctx.currentTime; for (const g of [this.duckDry.gain, this.duckWet.gain]) { g.cancelScheduledValues(t); g.setTargetAtTime(to, t, .07); g.setTargetAtTime(1, t + back, .7); } },
   muffle(on) { this.muffled = on; if (!this.ctx) return; for (const f of [this.softDry, this.softWet]) this.glide(f.frequency, on ? 520 : 16000, on ? .5 : .9); for (const g of [this.duckDry, this.duckWet]) this.glide(g.gain, on ? .6 : 1, .6); },
   weather(storm, dt) { // called every frame: what the air sounds like in this place, in this weather
@@ -7316,7 +7432,7 @@ const sound = {
   bark(x, wait = 0) { this.hit('bark', { vol: .30, rate: .94 + Math.random() * .12, pan: x / 5, wet: .35, wait }); this.hit('splash', { vol: .14, rate: 1.1, pan: x / 5, wait: wait + .05 }); }, // a seal wakes up
   toll(x, wait = 0) { for (const k of [0, 1, 2]) this.hit('bell', { vol: .24 - k * .05, rate: this.inTune('bell', .5), wet: .6, pan: x / 5, wait: wait + k * .42 }); }, // the bell buoy
   gate(open, x, wait = 0) { this.hit('chain', { vol: open ? .26 : .22, rate: open ? .92 : 1.12, pan: x / 5, wait }); this.hit('splash', { vol: .16, rate: .7, pan: x / 5, wait: wait + (open ? .5 : .1) }); }, // the shutter goes under, or comes back up
-  root() { return 60 + (this.piece?.p.home ?? 2); },
+  root() { const r = records.heard(); return 60 + (r ? parseInt(r.key) : this.piece?.p.home ?? 2); },
   win(all) { // the last boat is safe: home chord, bells, and horns from the boats
     this.duck(.12, all ? 4.5 : 3); const r = this.root(), low = r > 65 ? r - 12 : r; [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 28].forEach((k, i) => this.sing('harp', low + k, { vol: .55 + i * .025, wait: .04 + i * .052, pan: i / 11 - .5 }));
     for (const k of [-12, 0, 4, 7]) this.sing('string', low + k, { vol: .8, long: 2.6, wait: .34 }); this.sing('bass', low - 24, { vol: .9, long: 2.4, wait: .62 }); this.hit('drum', { vol: .4, wait: .62 }); [16, 19, 24].forEach((k, i) => { this.sing('box', low + k + 12, { vol: .8, wait: .66 + i * .16 }); this.hit('bell', { vol: .17, rate: pitch(low + k) / 880, wait: .66 + i * .16, wet: .6 }); });
@@ -7396,7 +7512,7 @@ const aground = act => (world.scene === 'island' ? act() : through(act)); // the
 /* ---------- Title ---------- */
 const today = (back = 0) => { const d = new Date(); d.setDate(d.getDate() - back); return d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); };
 function toTitle() {
-  Object.assign(island, { fleet: 0, seat: 'side' }); island.open('title', HOME); sound.full = null; sound.play(HOME.tune); sound.muffle(false);
+  Object.assign(island, { fleet: 0, seat: 'side' }); island.open('title', HOME); sound.full = null; sound.play(HOME); sound.muffle(false);
   const next = upNext(), [big, small] = $('play').children, fresh = !allStars();
   big.textContent = fresh ? 'Play' : next ? 'Continue' : 'Play again'; small.textContent = next ? (fresh ? next.name : `${CHAPTERS[next.chapter].name}: ${next.name}`) : 'Every chapter is lit';
   $('sub').textContent = isBack() ? 'The charts are new, and harder. Every chapter you reached is still open.' : 'Turn the mirrors to light every boat before the storm hits.';
@@ -7417,7 +7533,7 @@ function lampName(level) { // what a lantern leads to: the level, and where in t
 }
 function turnTo(c) {
   game.page = c = clamp(c, 0, CHAPTERS.length - 1); const chapter = CHAPTERS[c], open = chapterOpen(c), levels = chapterLevels(c), next = levels.find(l => !starsOf(l) && levelOpen(l));
-  const w = chapterWorld(c); prepare(w).then(() => { if (game.screen === 'chapters' && game.page === c) island.open('c' + c, w); }); clearTimeout(game.tuning); game.tuning = setTimeout(() => { if (game.screen === 'chapters') sound.play(open ? w.tune : HOME.tune); }, 700);
+  const w = chapterWorld(c); prepare(w).then(() => { if (game.screen === 'chapters' && game.page === c) island.open('c' + c, w); }); clearTimeout(game.tuning); game.tuning = setTimeout(() => { if (game.screen === 'chapters') sound.play(open ? w : HOME); }, 700);
   $('chapterName').textContent = chapter.name; $('chapterLog').textContent = open ? chapter.log : '';
   const lamp = level => {
     const got = starsOf(level), can = levelOpen(level);
@@ -7450,7 +7566,7 @@ function begin(level, mode = 'story', kept) {
   stage.load(level, w, kept, kept ? .01 : again ? 1.2 : mode === 'watch' ? 2.2 : 3); stage.timed = timed(); stage.left = game.whole ? clamp(game.clock / game.whole) : 1; game.lamps = Math.ceil(stage.left * stage.posts); camera.key = '';
   $('levelChapter').textContent = whenOf(level, mode); $('levelName').textContent = level.name; $('hint').textContent = level.hint;
   $('board').innerHTML = stage.board.taps.map(i => `<button type="button" data-i="${i}"></button>`).join(''); stage.board.taps.forEach(name);
-  $('ask').hidden = mode === 'watch'; $('game').classList.remove('home'); count(); tickClock(true); show('game'); $('game').classList.toggle('arriving', stage.intro > 1.5); if (stage.intro > 1.5) later(stage.intro * .62, () => $('game').classList.remove('arriving')); sound.full = null; sound.muffle(false); sound.play(w.tune);
+  $('ask').hidden = mode === 'watch'; $('game').classList.remove('home'); count(); tickClock(true); show('game'); $('game').classList.toggle('arriving', stage.intro > 1.5); if (stage.intro > 1.5) later(stage.intro * .62, () => $('game').classList.remove('arriving')); sound.full = null; sound.muffle(false); sound.play(w, level);
   if (!again && !kept) mode === 'watch' ? toast(`Night ${game.night + 1}`, game.night ? `${PLACES[w.place].name}. ${wordsFor(w)}` : 'Every night you win adds time to the clock') : toast(PLACES[w.place].name, PLACES[w.place].story || wordsFor(w)); say(`${level.name}. ${level.hint} ${PLACES[w.place].name}, ${wordsFor(w)}.`);
   if (level === LEVELS[0] && !starsOf(level)) later(3.6, () => { if (!stage.turns) stage.hint = stage.board.taps[0]; });
   if (byKey) $('board').firstChild.focus({ preventScroll: true });
@@ -7555,7 +7671,7 @@ function toEnd() {
   through(() => {
     const done = LEVELS.filter(starsOf), boats = done.reduce((sum, l) => sum + parse(l).boats.length, 0), left = LEVELS.length - done.length;
     $('tally').textContent = left ? `${plural(done.length, 'night')}, ${plural(boats, 'boat')}, no wrecks. ${plural(left, 'level')} still ${left === 1 ? 'needs' : 'need'} a light.` : `${done.length} nights, ${boats} boats, no wrecks. ${allStars()} of ${MOST_STARS} stars.`;
-    Object.assign(island, { fleet: 34, seat: 'side' }); island.open('dawn', MORNING, true); sound.full = .92; sound.play(MORNING.tune); sound.muffle(false);
+    Object.assign(island, { fleet: 34, seat: 'side' }); island.open('dawn', MORNING, true); sound.full = .92; sound.play(MORNING); sound.muffle(false);
     show('end'); if (byKey) $('endChapters').focus();
   }, () => MORNING);
 }
