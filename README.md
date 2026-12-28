@@ -22,8 +22,8 @@ Progress is saved in the browser.
 
 ## What's in it
 
-- **150 levels in fifteen chapters.**
-  The first seven get harder all the way to the great storm, and each has its own thing to think about:
+- **70 levels in seven chapters.**
+  They get harder all the way to the great storm, and each chapter has its own thing to think about:
   1. Harbor Lights: follow the light.
   2. The Skerries: where the light must not go.
   3. Glass Reef: share the light out.
@@ -31,26 +31,18 @@ Progress is saved in the browser.
   5. Painted Water: the right color in the right order.
   6. Whale Road: count your turns.
   7. Twin Lights: two keepers, one plan.
-
-  After the storm come seven chapters with a new piece each: fog, lighthouses you can turn, moon pools, sleeping serpents, clear stones, tide rocks and weathervanes.
-  Each of them starts easy again.
-  The last chapter uses everything.
 - **A different world for every level.**
   25 places, 24 skies, 20 kinds of weather, 13 drawing styles and 19 recordings, mixed so that no two levels are the same.
   Two levels in a row never share a place, a sky, a weather, a style or a kind of music.
   The storm at the end of the clock fits the weather, whether that is rain, snow, sand or a sky full of meteors.
 - **Music that does not stop:** every place has a playlist of string quartets, solo piano, orchestra or Swedish folk fiddle that goes round for as long as you stay.
   The recordings are public domain, and [music/CREDITS.md](music/CREDITS.md) says who played what and where each one came from.
-- **Ports of the world:** every port is another place, another time and another way of drawing, with its own lighthouse, boats, people and music.
-  Nine so far: Tomonoura in 1859 (woodblock), Santa Monica today (pop art), New York in 1930 (poster), San Francisco in 1854 (engraving), Alexandria in 240 BC (mosaic), Dover in 1066 (embroidery), Singapore in 2219 (circuit board), Apia in 1895 (bark cloth) and Cascais in 1868 (painted tiles).
-  Each one is played on the chart of a level from the first seven chapters.
-  `?port=newyork` at the end of the address opens one directly.
-  The others are `japan`, `santamonica`, `sanfrancisco`, `alexandria`, `dover`, `singapore`, `samoa` and `portugal`.
-- **Grand harbors:** one large puzzle on four shores that you travel between.
+- **A grand harbor:** one large puzzle on four shores that you travel between.
   Every shore has a lamp for the ship in the middle, and the light for each lamp comes from another shore, so none of them can be solved alone.
   There is no clock, and the harbor is kept as you left it.
-  The first is New York in 1935 (travel poster): mirrors, colored glass and a drawbridge at the Battery, mirrors on rails in Brooklyn, a revolving stage in Midtown, and splitting glass with a powerhouse at Liberty Island.
-  `?harbor=newyork` opens it directly.
+  It is New York in 1935, drawn as a travel poster: mirrors, colored glass and a drawbridge at the Battery, mirrors on rails in Brooklyn, a revolving stage in Midtown, and splitting glass with a powerhouse at Liberty Island.
+  A mirror shows by its shape what it can do: a round one turns, one on a red cart slides, and one in plain stone never moves.
+  `?harbor=newyork` at the end of the address opens it directly.
 - **Tonight's storm:** one new level a day, the same for everybody.
 - **The long watch:** night after night on one clock. Every night you win adds
   some time back.
@@ -64,18 +56,15 @@ A level finished with help only earns the first star.
 
 Settings can turn the storm clock off, open every chapter at once, and switch to simpler graphics for slower devices.
 
-Nine of the 150:
+New York, and five of the 70 levels:
 
 <p>
-<img src="docs/fair.jpg" width="32%" alt="The floating fair at night, with a moonlit rainbow over the big wheel, painted in oils">
-<img src="docs/neon.jpg" width="32%" alt="Glowing giant mushrooms under northern lights, drawn in neon">
+<img src="docs/newyork.jpg" width="32%" alt="New York harbor in 1935 as a travel poster: an ocean liner between four shores of mirrors, with the skyline and a bridge behind it">
 <img src="docs/comic.jpg" width="32%" alt="A sea of lava between volcanoes, drawn as a comic book">
 <img src="docs/watercolour.jpg" width="32%" alt="Cherry blossom islands at dawn, painted in watercolor">
-<img src="docs/pixels.jpg" width="32%" alt="Small planets and a rocket in a purple nebula, in chunky pixels">
 <img src="docs/glass.jpg" width="32%" alt="Giant crystals on a violet sea made of stained glass">
 <img src="docs/chalk.jpg" width="32%" alt="The harbor during an eclipse, drawn in chalk on a blackboard">
-<img src="docs/ink.jpg" width="32%" alt="Desert islands before a sandstorm, drawn in ink">
-<img src="docs/aurora.jpg" width="32%" alt="Icebergs in snowfall under green northern lights">
+<img src="docs/aurora.jpg" width="32%" alt="A fjord with wooden cabins in the snow, under green northern lights">
 </p>
 
 ## Pieces
@@ -91,25 +80,19 @@ Nine of the 150:
   Light passes over them, but a level isn't won while a seal is awake.
 - **The whale** stops the light, and swims between two spots every time you turn something.
 - **The bell and the shutter:** a shutter stops the light until light from somewhere reaches the bell.
-- **Fog** swallows the light after a few squares.
-  Every mirror or glass it reaches sends it on again.
-- **Signal fires** catch when light reaches them, and shine out on the other three sides.
-- **Turning lamps** are lighthouses you can tap, too.
-- **Moon pools** come in pairs.
-  Light that goes down one comes up out of the other.
-- **Serpents** are the seals of the later chapters: asleep, and best left that way.
-- **Clear stones** split plain light in two: red to the top or left, blue to the bottom or right.
-- **Tide rocks** rise and sink with every turn.
-- **Weathervane mirrors** can't be tapped.
-  The wind flips them every time you turn something else.
 - **Rocks** stop the light. So do lighthouses.
 - **Boats** let light pass, so one beam can reach several.
 
 ## Adding a level
 
-Levels are plain text maps in the `CHAPTERS` list in `index.html`, with a key to the symbols just above it.
+Levels are plain text maps in the `ALL_CHAPTERS` list in `index.html`, with a key to the symbols just above it.
 Add one to a chapter and it appears in the game.
 Give it a line in the `WORLDS` table, too: a place, a sky, a weather, a style and a tune.
+The game shows the first seven chapters, and `OFFERED` says so.
+Eight more wait in the same list, with seven more pieces: fog and signal fires, lighthouses you can turn, moon pools, serpents, clear stones, tide rocks and weathervanes.
+So do nine small ports, each another place, time and way of drawing, which `?port=japan` and so on open.
+They are there for the grand harbors to come.
+
 Then run the tests, which need Node 20 or newer and nothing else:
 
 ```bash

@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { page } from './difficulty.mjs';
+import { whole as page } from './difficulty.mjs';
 
 const root = new URL('../', import.meta.url);
 const between = (from, to) => { const a = page.indexOf(from), b = page.indexOf(to); assert.ok(a > 0 && b > a, `index.html should have ${from} before ${to}`); return page.slice(a, b); };

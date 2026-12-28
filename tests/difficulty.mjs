@@ -4,10 +4,13 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const page = readFileSync(process.env.PAGE_FILE || new URL('../index.html', import.meta.url), 'utf8');
-const start = page.indexOf('/* ---------- Rules'), end = page.indexOf('/* ---------- Small tools');
+// The game shows the first OFFERED chapters. The tests read the page as if it showed them all, so the ones that wait stay in order too.
+export const whole = page.replace(/const OFFERED = \d+;/, 'const OFFERED = 99;');
+if (whole === page) throw new Error('index.html should say how many chapters it offers: const OFFERED = 7;');
+const start = whole.indexOf('/* ---------- Rules'), end = whole.indexOf('/* ---------- Small tools');
 if (!(start > 0 && end > start)) throw new Error('index.html should have its Rules, Levels and level maker sections, followed by Small tools');
 const names = 'LEVELS, CHAPTERS, FIRST_24, SECOND_70, NIGHTS, TONIGHT, PIECES, COLS, ROWS, parse, trace, solve, bits, leansAfter, allHome, apart, tap, tapAll, makeLevel';
-export const rules = new Function(`'use strict'; ${page.slice(start, end)}; return { ${names} };`)();
+export const rules = new Function(`'use strict'; ${whole.slice(start, end)}; return { ${names} };`)();
 const { parse, trace, solve, leansAfter, allHome, apart, tap, tapAll } = rules;
 
 /* What makes a level hard, for somebody who thinks:

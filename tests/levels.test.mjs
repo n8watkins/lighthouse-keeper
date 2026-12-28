@@ -4,7 +4,7 @@
 // Needs Node 20 or newer. There is nothing to install.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { page, rules, measure } from './difficulty.mjs';
+import { page as shown, whole as page, rules, measure } from './difficulty.mjs';
 
 const start = page.indexOf('/* ---------- Rules'), end = page.indexOf('/* ---------- The harbour');
 assert.ok(start > 0 && end > start, 'index.html should have its Rules, Levels and level maker sections, and The harbour after the worlds');
@@ -61,6 +61,14 @@ test('chapters', () => {
     assert.equal(c.levels.length, 10, `${c.name} should have ten levels`);
     assert.match(c.name + c.log, printable, `${c.name} uses a character the lettering doesn't have`);
   }
+});
+
+test('what the game shows', () => { // the chapters it offers, and nothing that needs a piece from one that waits
+  const { CHAPTERS, LEVELS, NIGHTS, TONIGHT } = new Function(`'use strict'; ${shown.slice(shown.indexOf('/* ---------- Rules'), shown.indexOf('/* ---------- Small tools'))}; return { CHAPTERS, LEVELS, NIGHTS, TONIGHT };`)();
+  assert.equal(CHAPTERS.length, 7); assert.equal(LEVELS.length, 70);
+  const taught = new Set(LEVELS.flatMap(level => rowsOf(level).flat().map(token => token[0])));
+  assert.ok(NIGHTS.length > 8, 'the long watch goes on with the recipes after the first eight'); assert.equal(TONIGHT.length, 7);
+  for (const recipe of [...NIGHTS, ...TONIGHT]) for (let seed = 1; seed <= 3; seed++) for (const token of rowsOf(makeLevel(recipe, seed * 7919, 3, 3000)).flat()) assert.ok(taught.has(token[0]), `a storm at ${recipe.at} uses "${token}", which no chapter has taught`);
 });
 
 test('saves from earlier versions', () => {

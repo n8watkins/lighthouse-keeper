@@ -361,7 +361,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
     <button id="play" class="go" type="button"><span></span><small></small></button>
     <button id="toChapters" class="quiet" type="button">Chapters<small id="starsNote"></small></button>
     <button id="toDaily" class="quiet" type="button">Tonight’s storm<small id="dailyNote"></small></button>
-    <button id="toPorts" class="quiet" type="button">The ports<small>Ten to try</small></button>
+    <button id="toPorts" class="quiet" type="button">Grand harbor<small>New York, 1935</small></button>
     <button id="toWatch" class="quiet" type="button">The long watch<small id="watchNote"></small></button>
   </nav>
 </main>
@@ -414,8 +414,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
 </section>
 
 <section id="ports" class="slip" role="dialog" aria-modal="true" aria-labelledby="portsTitle" hidden>
-  <h2 id="portsTitle">Ports of the world</h2>
-  <p class="text">Every one is another place, another time and another way of drawing.</p>
+  <h2 id="portsTitle">Grand harbors</h2>
+  <p class="text">One large puzzle each, on four shores that need one another.</p>
   <div id="portList"></div>
   <div class="row"><button id="portsBack" class="quiet" type="button">Back</button></div>
 </section>
@@ -644,7 +644,7 @@ const stepsTo = (m, from, to) => (to === undefined ? 0 : m.kind === 'car' ? +(fr
    Some mirrors should start out right: tapping every mirror once must not win, or come close. tests/difficulty.mjs says how
    hard a level is. Give a new level a world too, in WORLDS further down. Then run node --test tests/levels.test.mjs, or
    LK.check() in the browser console. */
-const CHAPTERS = [
+const ALL_CHAPTERS = [
   { id: 'harbour', name: 'Harbor Lights',
     log: 'First night in the job. The lamp works, the kettle works, and the last keeper left one note: look first, then touch.',
     levels: [
@@ -1006,6 +1006,8 @@ const CHAPTERS = [
      String.raw`U . \ . . . \ | . . . 4 . . . | \ . V . . \ . | O1 . . . . . P | . . . B . . . | B ~ . \ . / x | \ . B . . \ . | . . . > . . O1 | R . / . . . . `],
   ] },
 ];
+const OFFERED = 7; // how many of them the game shows. The later ones wait here, tests and all, for their pieces to find a place in the grand harbors
+const CHAPTERS = ALL_CHAPTERS.slice(0, OFFERED), offered = recipe => CHAPTERS.some(chapter => chapter.id === recipe.at); // recipe: for tonight's storm and the long watch, which only use pieces the chapters have taught
 const LEVELS = CHAPTERS.flatMap((chapter, c) => chapter.levels.map(([id, name, seconds, hint, taps, map, reach], n) => ({ id, name, seconds, hint, taps, map, reach, chapter: c, n })));
 const FIRST_24 = ["first-light","pass-it-on","the-long-way-round","two-on-one-beam","set-in-stone","red-herrings","split-the-light","the-big-one","mirror-by-mirror","rock-garden","bolted-down","crossing-paths","both-faces","half-and-half","three-in-a-line","false-friends","four-boats","round-trip","corner-to-corner","all-but-one","every-mirror-counts","three-ways-out","a-crowded-sea","all-hands"]; // the order of the levels in the first version, for old saves
 // The second version's levels, chapter by chapter. Most of them are other puzzles now, so their stars don't count, but a chapter somebody had sailed to stays open.
@@ -1314,8 +1316,8 @@ const NIGHTS = [
   { at: 'prism', prisms: 1, both: 1, fixed: 2, mirrors: 7, rocks: 1, boats: 3, taps: [3, 5] },
   { at: 'tide', tides: 2, shields: 1, serpents: 1, splitters: 1, mirrors: 6, rocks: 1, boats: 3, taps: [3, 5] },
   { at: 'last', vanes: 1, pools: 1, prisms: 1, seals: 1, mirrors: 7, rocks: 1, boats: 3, taps: [4, 6] },
-];
-// Tonight's Storm, two weeks of it. The game counts the days from a Thursday, so numbers 3 and 10 are Sundays
+].filter(offered);
+// Tonight's Storm: one of these a day, round and round
 const TONIGHT = [
   { at: 'nets', mirrors: 9, splitters: 2, rocks: 2, boats: 4, ropes: [2, 2], taps: [4, 6] },
   { at: 'pools', pools: 2, splitters: 1, mirrors: 8, rocks: 2, boats: 3, taps: [4, 6] },
@@ -1331,7 +1333,7 @@ const TONIGHT = [
   { at: 'whale', mirrors: 8, splitters: 1, rocks: 2, boats: 3, seals: 1, whale: true, taps: [4, 6] },
   { at: 'tide', tides: 2, shields: 1, serpents: 1, splitters: 2, mirrors: 6, rocks: 2, boats: 4, taps: [4, 6] },
   { at: 'prism', prisms: 1, both: 1, splitters: 1, mirrors: 7, rocks: 2, boats: 4, taps: [4, 6] },
-];
+].filter(offered);
 
 /* ---------- Small tools: easing, colour, matrices. ---------- */
 const TAU = Math.PI * 2;
@@ -6550,7 +6552,7 @@ const grand = {
     this.won = game.won = true; this.hint = -1; this.save(); const wait = Math.max(...this.litAt) - world.now + .3;
     later(wait, () => { stage.over = 'win'; this.ended = 1e-4; $('game').classList.add('home'); this.trip = { yaw: this.yaw, turn: ((-.62 - this.yaw) % TAU + TAU * 1.5) % TAU - Math.PI, out: this.out, to: 2, at: world.now, long: still.matches ? .01 : 4.6, over: true }; sound.win(true); for (const [k, r] of [[1.1, .8], [2.6, .8], [4.4, .72]]) sound.hit('foghorn', { vol: .34, rate: r, wet: .7, wait: k }); });
     for (let k = 0; k < 16; k++) later(wait + 2.2 + k * .42, () => { const a = Math.random() * TAU; rocket(Math.cos(a) * (3 + Math.random() * 4), Math.sin(a) * (2 + Math.random() * 4)); });
-    $('earned').innerHTML = ''; card('The liner is home', `Four shores, one ship, ${plural(this.turns, 'turn')}${game.helped ? ', and a word from the old keeper' : ''}.`, ['Look around', () => { $('card').hidden = true; $('game').inert = false; $('game').classList.remove('home'); this.trip = null; stage.over = ''; this.go(this.face); }], ['Play it again', () => through(() => this.begin(this.level, true), () => worldOf(this.level))], ['All ports', () => through(toPorts)], wait + 7.4);
+    $('earned').innerHTML = ''; card('The liner is home', `Four shores, one ship, ${plural(this.turns, 'turn')}${game.helped ? ', and a word from the old keeper' : ''}.`, ['Look around', () => { $('card').hidden = true; $('game').inert = false; $('game').classList.remove('home'); this.trip = null; stage.over = ''; this.go(this.face); }], ['Play it again', () => through(() => this.begin(this.level, true), () => worldOf(this.level))], [PORTS_NAME, () => through(toPorts)], wait + 7.4);
   },
 
   step(dt) {
@@ -7634,12 +7636,13 @@ const whenOf = (level, mode) => (mode === 'story' ? `${CHAPTERS[level.chapter].n
 
 /* ---------- Ports of the world ---------- */
 const portStars = {}; // what was earned in the ports since the page was opened. It does not count towards the chapters
-function openPorts() {
-  $('portList').innerHTML = HARBORS.map(h => `<button type="button" class="grand" data-id="${h.id}">${PLACES[h.world[0]].name}: ${h.name.toLowerCase()}<small>${h.line}</small></button>`).join('') + PORTS.map(port => { const [where, when] = PLACES[port.world[0]].name.split(', '); return `<button type="button" data-id="${port.id}">${where}<small>${when[0].toUpperCase() + when.slice(1)}, ${port.art.toLowerCase()}</small></button>`; }).join('');
+function openPorts() { // the small ports are not in the list: ?port=japan and so on open one
+  if (HARBORS.length < 2) return play(HARBORS[0], 'grand');
+  $('portList').innerHTML = HARBORS.map(h => `<button type="button" class="grand" data-id="${h.id}">${PLACES[h.world[0]].name}: ${h.name.toLowerCase()}<small>${h.line}</small></button>`).join('');
   $('ports').hidden = false; $('title').inert = true; $('settings').hidden = true; $('portList').firstChild.focus({ preventScroll: true }); sound.page();
 }
 function closePorts() { $('ports').hidden = true; $('title').inert = false; $('settings').hidden = false; if (byKey) $('toPorts').focus(); }
-const toPorts = () => { toTitle(); openPorts(); };
+const toPorts = () => { toTitle(); if (HARBORS.length > 1) openPorts(); }, PORTS_NAME = HARBORS.length > 1 ? 'All harbors' : 'Title'; // where a harbor is left for
 
 function begin(level, mode = 'story', kept) {
   if (mode === 'grand') return grand.begin(level); $('shores').hidden = true; $('game').classList.remove('grand');
@@ -7695,14 +7698,14 @@ function win() {
   const text = [timed() ? `${plural(spare, 'second')} to spare, ${plural(stage.turns, 'turn')}.` : `Home in ${plural(stage.turns, 'turn')}.`, unlocked ? `The way to ${unlocked.name} is open.` : level === LEVELS[0] ? 'That was a calm night. The next one won’t be.' : mode === 'daily' && progress.streak > 1 ? `${progress.streak} nights in a row.` : ''].join(' ');
   $('earned').innerHTML = [[SAFE, 'Safe', 'Every boat lit'], [SWIFT, 'Swift', level.seconds ? 'Half the clock left' : 'No storm tonight'], [SURE, 'Sure', `${plural(level.taps, 'turn')}${level.taps > 1 ? ' or fewer' : ''}`]].map(([k, n, how], i) => `<li class="${now & k ? 'on' : ''}" style="--wait:${.35 + i * .28}s"><span class="sr">${now & k ? 'Earned' : 'Not yet'}: </span>${star(now & k)}<b>${n}</b>${how}</li>`).join('');
   const then = mode === 'port' ? PORTS[PORTS.indexOf(level) + 1] : mode === 'story' && (upNext(at) || (had && LEVELS[at])); if (then) later(2.6, () => prepare(worldOf(then))); // have the next place ready while the player reads the card. With every level lit it is simply the next one
-  const go = mode === 'daily' ? ['Done', () => through(toTitle)] : mode === 'port' ? (then ? ['Next port', () => play(then, mode)] : ['All ports', () => through(toPorts)]) : last ? ['See the morning', toEnd] : ['Next', () => (then ? play(then) : toEnd())];
-  card(safeText(boats.length), text, go, now === 7 ? null : ['Again', () => play(level, mode)], mode === 'daily' ? null : mode === 'port' ? (then ? ['All ports', () => through(toPorts)] : ['Title', () => through(toTitle)]) : ['Chapters', () => ashore(unlocked ? CHAPTERS.indexOf(unlocked) : level.chapter)], 2.3, () => [SAFE, SWIFT, SURE].forEach((k, i) => { if (now & k) sound.star(i, .4 + i * .28); }));
+  const go = mode === 'daily' ? ['Done', () => through(toTitle)] : mode === 'port' ? (then ? ['Next port', () => play(then, mode)] : ['Title', () => through(toTitle)]) : last ? ['See the morning', toEnd] : ['Next', () => (then ? play(then) : toEnd())];
+  card(safeText(boats.length), text, go, now === 7 ? null : ['Again', () => play(level, mode)], mode === 'daily' ? null : mode === 'port' ? (then ? ['Title', () => through(toTitle)] : null) : ['Chapters', () => ashore(unlocked ? CHAPTERS.indexOf(unlocked) : level.chapter)], 2.3, () => [SAFE, SWIFT, SURE].forEach((k, i) => { if (now & k) sound.star(i, .4 + i * .28); }));
 }
 function lose() {
   const { board, beam } = stage, boats = board.boats.length, lit = beam.lit.size, { mode, level } = game; stage.over = 'lose'; stage.hint = -1; game.losses++; soon = [];
   world.strike(1.2, [0, -2]); sound.lose(); $('earned').innerHTML = '';
   if (mode === 'watch') { const n = game.night, best = n > game.record; return card(n ? `You kept the light for ${plural(n, 'night')}` : `The ${world.gale.name} got here first`, best ? 'Your longest watch yet.' : progress.nights ? `Your longest watch is ${plural(progress.nights, 'night')}.` : 'Light every boat and the next night begins.', ['Keep watch again', () => through(startWatch, watchFirst)], null, ['Done', () => through(toTitle)], 2.1); }
-  card(`The ${world.gale.name} got here first`, `${boats === 1 ? 'The boat was still in the dark.' : lit ? `${lit} of ${boats} boats had light.` : 'None of the boats had light.'}${game.losses > 1 ? ' If you’d like more time, you can switch off the storm clock when you pause.' : ''}`, ['Try again', () => play(level, mode)], null, mode === 'daily' ? ['Done', () => through(toTitle)] : mode === 'port' ? ['All ports', () => through(toPorts)] : ['Chapters', () => ashore(level.chapter)], 2.1);
+  card(`The ${world.gale.name} got here first`, `${boats === 1 ? 'The boat was still in the dark.' : lit ? `${lit} of ${boats} boats had light.` : 'None of the boats had light.'}${game.losses > 1 ? ' If you’d like more time, you can switch off the storm clock when you pause.' : ''}`, ['Try again', () => play(level, mode)], null, mode === 'daily' ? ['Done', () => through(toTitle)] : mode === 'port' ? ['Title', () => through(toTitle)] : ['Chapters', () => ashore(level.chapter)], 2.1);
 }
 function card(title, text, go, more, back, wait, then) {
   later(wait, () => {
@@ -7761,7 +7764,7 @@ function toEnd() {
 /* ---------- Pause and settings ---------- */
 function openSheet() {
   if (game.screen === 'game' && (game.won || stage.over)) return; const playing = game.screen === 'game';
-  game.paused = playing; sound.muffle(true); $('sheetTitle').textContent = playing ? 'Paused' : 'Settings'; $('resume').textContent = playing ? 'Keep going' : 'Done'; $('sheetRestart').hidden = !playing || game.mode === 'watch'; $('leave').hidden = !playing; for (const e of document.querySelectorAll('.order')) e.hidden = playing; for (const e of document.querySelectorAll('#sheet .storm')) e.hidden = playing && game.mode === 'grand'; $('leave').textContent = game.mode === 'story' ? 'Back to the chapters' : game.mode === 'port' || game.mode === 'grand' ? 'Back to the ports' : 'Back to the title';
+  game.paused = playing; sound.muffle(true); $('sheetTitle').textContent = playing ? 'Paused' : 'Settings'; $('resume').textContent = playing ? 'Keep going' : 'Done'; $('sheetRestart').hidden = !playing || game.mode === 'watch'; $('leave').hidden = !playing; for (const e of document.querySelectorAll('.order')) e.hidden = playing; for (const e of document.querySelectorAll('#sheet .storm')) e.hidden = playing && game.mode === 'grand'; $('leave').textContent = game.mode === 'story' ? 'Back to the chapters' : game.mode === 'grand' && HARBORS.length > 1 ? 'Back to the harbors' : 'Back to the title';
   dress(); $('sheet').hidden = false; $(game.screen).inert = true; $('settings').hidden = true; $('resume').focus({ preventScroll: true }); sound.page();
 }
 function closeSheet() { if ($('sheet').hidden) return; $('sheet').hidden = true; $(game.screen).inert = false; $('settings').hidden = game.screen === 'game'; game.paused = false; sound.muffle(false); if (byKey) (game.screen === 'game' ? $('pause') : $('settings')).focus(); }
@@ -7878,7 +7881,7 @@ $('board').addEventListener('keydown', e => { // arrow keys step to the nearest 
 });
 const press = (id, run) => $(id).addEventListener('click', () => { sound.click(); run(); });
 press('play', () => { const next = upNext(); if (next) play(next); else toChapters(0); }); press('toChapters', () => toChapters(upNext()?.chapter ?? game.page)); press('toDaily', () => { let made; through(() => begin(made, 'daily'), () => worldOf(made = tonight())); }); press('toWatch', () => through(startWatch, watchFirst));
-press('settings', openSheet); press('pause', openSheet); press('resume', closeSheet); press('sheetRestart', () => (game.mode === 'grand' ? through(() => grand.begin(game.level, true)) : play(game.level, game.mode))); press('leave', () => (game.mode === 'story' ? ashore(game.level.chapter) : through(game.mode === 'port' || game.mode === 'grand' ? toPorts : toTitle)));
+press('settings', openSheet); press('pause', openSheet); press('resume', closeSheet); press('sheetRestart', () => (game.mode === 'grand' ? through(() => grand.begin(game.level, true)) : play(game.level, game.mode))); press('leave', () => (game.mode === 'story' ? ashore(game.level.chapter) : through(game.mode === 'grand' ? toPorts : toTitle)));
 press('toPorts', openPorts); press('portsBack', closePorts); $('portList').addEventListener('click', e => { const id = e.target.closest('button')?.dataset.id, port = PORTS.find(p => p.id === id), harbor = HARBORS.find(h => h.id === id); if (harbor) { sound.click(); play(harbor, 'grand'); } if (port) { sound.click(); play(port, 'port'); } });
 press('restart', () => { if (game.mode === 'grand') openSheet(); /* a grand harbor is an evening's work, so this asks first */ else if (game.mode !== 'watch') play(game.level, game.mode); else if (stage.over === 'lose') through(startWatch, watchFirst); else if (!game.won) play(game.level, 'watch'); /* in the long watch it is this night that starts again, and the clock runs on */ }); press('ask', hint); press('cardGo', () => cardGo?.()); press('cardMore', () => cardMore?.()); press('cardBack', () => cardBack?.()); press('endChapters', () => aground(() => toChapters(0))); press('endTitle', toTitle);
 document.querySelector('.home').addEventListener('click', () => { sound.click(); toTitle(); });
