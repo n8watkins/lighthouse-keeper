@@ -1,5 +1,6 @@
 // The website: index.html as it is, served by Cloudflare. .assetsignore keeps everything else at home.
 // A plain file and no Worker script ("main"), so every visit is a static asset request, which Cloudflare does not charge for.
+// Every push to main goes online by itself: Cloudflare runs `node --test` and, if all of it passes, `npx wrangler deploy`. The same command does it by hand.
 {
   "name": "lighthouse-keeper",
   "compatibility_date": "2026-12-01",
