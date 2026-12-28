@@ -184,6 +184,21 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:
 #game.arriving :is(#where,#clock,#hint,#tools){opacity:0;transition:none} /* first the place, then the puzzle */
 #game.home :is(#where,#clock,#hint,#tools),#game.home::before{opacity:0} /* won: nothing on the page but the lit chart and the card */
 
+/* A grand harbor: four shores, and a little map of which lamps are lit. It turns with the camera, so the shore you are on is always at the bottom */
+#shores{display:flex;gap:10px}
+#game.grand #deck{touch-action:none}
+#game.grand #tools{flex-wrap:wrap}
+#toFar svg{width:34px;height:34px;stroke-width:1.5}
+#rose{transform-origin:12px 12px}
+#rose path{fill:currentColor;stroke-width:1}
+#rose circle{transition:fill .4s,stroke .4s}
+#rose circle.lit{fill:var(--light);stroke:var(--light)}
+#rose circle.here{stroke-width:2.8}
+#toFar[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--light)}
+#portList .grand{grid-column:1/-1;background:#8a5a12;font-size:25px}
+#portList .grand:hover{background:#a06a18}
+@media (max-width:379px){#game.grand :is(#tools,#shores){gap:5px}#game.grand #tools .icon{width:43px;height:46px}}
+
 /* By day the picture is bright, so the words on it are dark */
 [data-page=light]{--wash:232,244,252;--halo:240,248,255}
 [data-page=light] :is(#game,#chapters,#title,#end){color:var(--ink)}
@@ -360,6 +375,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
   <div id="deck"><div id="board" role="group" aria-label="Mirrors"></div></div>
   <p id="hint"></p>
   <div id="tools">
+    <div id="shores" role="group" aria-label="Shores" hidden>
+      <button id="toLeft" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+      <button id="toFar" class="icon" type="button" aria-label="See the whole harbor" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="rose"><path d="M7.4 10.2h7.2l2.6 1.8-2.6 1.8H7.4z"/><circle id="far0" cx="12" cy="20.4" r="2.1"/><circle id="far1" cx="20.6" cy="12" r="2.1"/><circle id="far2" cx="12" cy="3.6" r="2.1"/><circle id="far3" cx="3.4" cy="12" r="2.1"/></g></svg></button>
+      <button id="toRight" class="icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+    </div>
     <button id="pause" class="icon" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13M16 5.5v13"/></svg></button>
     <button id="restart" class="icon" type="button" aria-label="Start this level again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9.5A7.5 7.5 0 1 1 4.6 14M5 4.5v5h5"/></svg></button>
     <button id="ask" class="icon" type="button" aria-label="Show me a mirror to turn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 20.5h4M8.7 14.5a6 6 0 1 1 6.6 0c-.6.5-.8 1.3-.8 2h-5c0-.7-.2-1.5-.8-2z"/></svg></button>
@@ -533,6 +553,68 @@ function solve(level) {
   wins.sort((a, b) => apart(board, 0, a) - apart(board, 0, b));
   return { combos: board.combos, wins, startsSolved: wins[0] === 0, taps: wins.length ? apart(board, 0, wins[0]) : null };
 }
+
+/* ---------- Grand harbors: rules. One harbor, four sides, and a ship in the middle that needs light on all four of its lamps. No drawing in here. ----------
+   Every side is a chart 9 wide and 5 deep, written down as you see it with the ship ahead: u -4 to 4 from left to right, v 5 to 9 from far to near.
+   Row 7 is the ring: light that leaves a side there is turned by a tower on the corner, and comes in from the left on the next side. */
+const RING = 7, PYLON = 4, SIDES = 4;
+const outward = (side, u, v) => [[u, v], [v, -u], [-u, -v], [-v, u]][side]; // a square of a side to a square of the harbor
+const facing = (side, d) => (d - side + 4) % 4; // the same for a direction, 0 being toward the ship
+const twist = ([a, b, lean], n) => { for (; n > 0; n--) [a, b, lean] = [-b, a, 1 - lean]; return [a, b, lean]; }; // what stands on a turntable, after n quarter turns clockwise
+const BEND = [[1, 0, 3, 2], [3, 2, 1, 0]]; // which way light goes on from a mirror: lean 0 is /, 1 is \
+
+function surveyHarbor(level) { // from the plan of a harbor to something light can be sent through
+  const cells = new Map(), movers = [], lights = [], lamps = [], sockets = [], gates = [], at = (side, u, v) => outward(side, u, v).join(), put = (side, u, v, p) => { const k = at(side, u, v); if (cells.has(k)) throw new Error(`two things on ${k}`); cells.set(k, { side, u, v, ...p }); return p; };
+  level.sides.forEach((s, side) => {
+    const mover = m => movers.push({ side, id: movers.length, ...m }) - 1, odd = side & 1;
+    for (const [u, v, start] of s.mirrors || []) put(side, u, v, { type: 'mirror', m: mover({ kind: 'mirror', u, v, start, ways: 2 }) });
+    for (const [u, v, start] of s.splitters || []) put(side, u, v, { type: 'splitter', m: mover({ kind: 'splitter', u, v, start, ways: 2 }) });
+    for (const { stops, lean, start } of s.cars || []) { const m = mover({ kind: 'car', stops, lean, start, ways: stops.length }); stops.forEach(([u, v], n) => put(side, u, v, { type: 'rail', m, n, lean: lean ^ odd })); }
+    if (s.table) { const { u, v, on, start } = s.table, m = mover({ kind: 'table', u, v, on, start, ways: 4 }); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) put(side, u + a, v + b, { type: 'table', m, a, b }); }
+    for (const [u, v] of s.walls || []) put(side, u, v, { type: 'wall' });
+    for (const [u, v, tint] of s.glass || []) put(side, u, v, { type: 'glass', tint });
+    if (s.socket) { const [u, v, opens] = s.socket; sockets.push(put(side, u, v, { type: 'socket', opens })); }
+    if (s.gate) { const [u, v] = s.gate; gates.push(put(side, u, v, { type: 'gate', id: gates.length })); }
+    const [u, v, d] = s.light; put(side, u, v, { type: 'light' }); lights.push({ side, u, v, dir: facing(side, d) });
+    put(side, RING, RING, { type: 'relay', lean: odd }); put(side, 0, PYLON, { type: 'lamp', wants: s.wants }); lamps.push({ side, wants: s.wants });
+  });
+  for (let x = -3; x <= 3; x++) cells.set([x, 0].join(), { type: 'hull' }); // the ship, bow to the right. Light that misses her goes on to the shore across
+  return { cells, movers, lights, lamps, sockets, gates, start: movers.map(m => m.start | 0) };
+}
+/* Follow the light. state: one number for every mover. Returns the straight runs, the tints on every lamp, and whether the sockets have power.
+   A number that is undefined stops everything and returns { ask: that mover }, which is how the solver only tries what matters. */
+function shineAll(board, state) {
+  let r = shineOnce(board, state, false); if (!r.ask && r.power && board.gates.length) { const again = shineOnce(board, state, true); return again; } return r;
+}
+function shineOnce(board, state, open) {
+  const runs = [], got = [0, 0, 0, 0], wrong = [0, 0, 0, 0], seen = new Set(), hit = new Set(); let power = false;
+  const queue = board.lights.map((l, n) => { const [x, z] = outward(l.side, l.u, l.v); return { x, z, dir: l.dir, tint: 0, from: n, far: 0 }; });
+  while (queue.length) {
+    const { x: x0, z: z0, dir, tint, from, far } = queue.shift(); let x = x0, z = z0, end = '';
+    while (!end) {
+      x += DX[dir]; z += DY[dir]; if (Math.abs(x) > 12 || Math.abs(z) > 12) { end = 'edge'; break; }
+      const k = x + ',' + z, p = board.cells.get(k); if (!p) continue; const id = `${k},${dir},${tint}`; if (seen.has(id)) { end = 'loop'; break; } seen.add(id);
+      const next = far + Math.abs(x - x0) + Math.abs(z - z0), go = (d, t = tint) => queue.push({ x, z, dir: d, tint: t, from, far: next });
+      if (p.type === 'gate' && open) continue;
+      if (p.type === 'rail') { const n = state[p.m]; if (n === undefined) return { ask: board.movers[p.m] }; if (n !== p.n) continue; end = 'car'; hit.add(p.m); go(BEND[p.lean][dir]); break; }
+      if (p.type === 'table') { const n = state[p.m]; if (n === undefined) return { ask: board.movers[p.m] }; hit.add(p.m); if (!p.a && !p.b) { end = 'wall'; break; } const o = board.movers[p.m].on.map(q => twist(q, n)).find(q => q[0] === p.a && q[1] === p.b); if (!o) continue; end = 'table'; go(BEND[o[2] ^ (p.side & 1)][dir]); break; }
+      end = p.type;
+      if (p.type === 'mirror' || p.type === 'splitter') { const n = state[p.m]; if (n === undefined) return { ask: board.movers[p.m] }; hit.add(p.m); go(BEND[n ^ (p.side & 1)][dir]); if (p.type === 'splitter') go(dir); }
+      else if (p.type === 'relay') go(BEND[p.lean][dir]);
+      else if (p.type === 'glass') go(dir, p.tint);
+      else if (p.type === 'socket') power = true;
+      else if (p.type === 'lamp') { if (dir === facing(p.side, 0)) got[p.side] |= 1 << tint; else wrong[p.side] = 1; }
+    }
+    runs.push({ x0, z0, x1: x, z1: z, dir, tint, end, from, far });
+  }
+  return { runs, got, wrong, power, open, hit, lit: board.lamps.map((l, k) => got[k] === 1 << l.wants) };
+}
+function answers(board, most = 50) { // every way to light all four lamps, with undefined for what doesn't matter
+  const wins = []; let tried = 0;
+  (function go(state) { if (wins.length >= most) return; const r = shineAll(board, state); if (r.ask) { for (let n = 0; n < r.ask.ways; n++) { const s = state.slice(); s[r.ask.id] = n; go(s); } return; } tried++; if (r.lit.every(Boolean)) wins.push(state); })(board.movers.map(() => undefined));
+  return { wins, tried };
+}
+const stepsTo = (m, from, to) => (to === undefined ? 0 : m.kind === 'car' ? +(from !== to) : (to - from + m.ways) % m.ways); // a car is dragged to its stop in one go, everything else turns one way
 
 /* ---------- Levels. Plain data: add a line to a chapter and it appears in the game. ----------
    id, name, seconds (0 means no storm), hint, fewest turns, map: rows from top to bottom with | between them, 5 to 7 squares
@@ -2686,6 +2768,34 @@ vec3 style(vec2 uv) {
   col = mix(col, SILK, k.line * (1. - k.light) * (1. - .55 * veil) * mix(.95, .28, k.thing)); float glow = aura(k.c.rgb, k.far) * (1. - k.thing); col += vec3(.52, .46, .16) * smoothstep(.05, .8, glow) * .75 * (1. - veil); col = mix(col, lampInk(k, vec3(1., .950, .640), vec3(1., .24, .22), vec3(.30, .55, 1.)), k.light); return mix(col, vec3(1., .640, .180), beamEdge(k, G.xy) * .8);
 }` },
 });
+
+/* ---------- One hand for New York in 1935: a travel poster, printed large. ----------
+   Smooth edges, three flat tones to every thing, gold where two shapes meet, and a sunburst on the water that opens out from the ship. */
+Object.assign(STYLES, {
+  marquee: { name: 'Travel poster from 1935', page: 'dark', wash: '6,12,24', look: under(.6, { haze: .35 }), set: { body: [1], bloom: [0], crisp: [0], edge: [0] },
+    glsl: TIMES + `
+const vec3 GOLD = vec3(.925, .690, .300), IVORY = vec3(.985, .925, .770), INK = vec3(.018, .030, .065);
+float shore(vec2 g) { vec2 a = abs(g); float far = max(a.x, a.y), side = min(a.x, a.y); return smoothstep(9.62, 9.56, far) * smoothstep(4.38, 4.44, far) * smoothstep(4.62, 4.56, side); }
+vec3 style(vec2 uv) {
+  float U = UNIT, veil = uTone.w, T_ = uBrush.w; vec2 px = uv * uBrush.yz, P = px / U; vec3 G = ground(uv); Look k = look(uv, vec2(0.), max(U * .010, .75)); float raw = k.light; truly(k); k.light = max(k.light, raw * heart(k.c.rgb)); float sea = step(1e-4, G.z), px1 = length(fwidth(G.xy)) + 1e-4, near_ = sea * (1. - smoothstep(.10, .34, px1)), grain = h21(floor(px)) - .5;
+  float d = length(G.xy), a = atan(G.x, -G.y) / 6.2832, e = px1 * .7, isle = shore(G.xy) * sea;
+  // the water: a sunburst of deep blues round the ship, printed in flat steps, with a gold rim where one step meets the next
+  float ray = abs(fract(a * 24.) - .5) * 2., ringed = floor(d / 3.2), v = luma(page(mix(k.soft, k.far, .4))); vec3 deep = mix(vec3(.050, .215, .330), vec3(.012, .036, .092), clamp(d / 24. + grain * .03, 0., 1.)); vec3 col = deep * mix(.80, 1.16, smoothstep(.5 - .5 * fwidth(ray) - .02, .5 + .5 * fwidth(ray) + .02, ray)); col += vec3(.02, .05, .06) * smoothstep(.35, .65, v);
+  vec2 q = G.xy * 1.15; float wave = abs(fract(q.y + .16 * zig(q.x * .9 + T_ * .02)) - .5) - .012; col = mix(col, vec3(.150, .420, .520), fill(wave, e * 1.15) * near_ * (1. - isle) * .34 * step(4.4, d));
+  // a shore: one flat field, squares ruled in thin gold so that it is clear where light can go
+  vec3 field = mix(vec3(.045, .185, .275), vec3(.060, .235, .325), smoothstep(.3, .7, v)); vec2 c = abs(fract(G.xy) - .5); float rule_ = fill(.5 - max(c.x, c.y) - .007, e * .8); field = mix(field, GOLD, rule_ * .30 * near_); col = mix(col, field, isle * .92);
+  vec2 b0 = abs(G.xy); float far = max(b0.x, b0.y), side = min(b0.x, b0.y), box = max(abs(far - 7.) - 2.56, side - 4.56); col = mix(col, GOLD, fill(abs(box - .06) - .026, e) * sea * .85 + fill(abs(box - .16) - .009, e) * sea * .7);
+  // the sky: dusk in bands behind the towers
+  float up = uv.y; vec3 sky = mix(vec3(.780, .390, .200), vec3(.300, .175, .260), smoothstep(.52, .72, up)); sky = mix(sky, vec3(.030, .060, .140), smoothstep(.66, .98, up)); sky = mix(sky, sky * 1.18 + .012, step(.5, fract(a * 14.) ) * .0 + smoothstep(.47, .53, abs(fract(atan(uv.x - .5, up - .30) / 6.2832 * 26.) - .5) * 2.) * .8); col = mix(sky, col, sea * (1. - smoothstep(.12, .9, px1)));
+  if (k.cloud > 0.) { float s = luma(page(mix(k.avg, k.soft, .4))); col = mix(col, mix(vec3(.420, .380, .500), IVORY * .96, smoothstep(.05, .30, s)), k.cloud * .9); }
+  // things: their own color in three printed tones, warm where the light falls and navy where it doesn't
+  vec3 b = page(mix(k.avg, k.c.rgb, .72)); float t = luma(b), hi = max(b.r, max(b.g, b.b)); vec3 hue = clamp(b / max(hi, .02), 0., 1.); hue = mix(vec3(luma(hue)), hue, 1.12); float s1 = smoothstep(.10, .19, t + grain * .04), s2 = smoothstep(.27, .38, t + grain * .04), s3 = smoothstep(.56, .70, t); vec3 thing = mix(INK * 1.5 + hue * .05, hue * vec3(.36, .36, .48), s1); thing = mix(thing, hue * vec3(.72, .69, .70), s2); thing = mix(thing, mix(hue, IVORY, .30), s3); col = mix(col, thing, k.thing);
+  col = mix(col, mix(INK, GOLD, .12 + .88 * smoothstep(.30, .62, t)), k.line * (1. - k.light) * (1. - .6 * veil) * k.thing * .55); col = mix(col, INK, k.line * (1. - k.thing) * (1. - k.light) * .75); col = mix(col, INK, k.thing * smoothstep(1.0, 1.7, k.crease) * .55);
+  // light: a white-hot middle, a flat band of its own color, and steps of glow in the air round it
+  float glow = aura(k.c.rgb, k.far) * (1. - k.thing); glow = (floor(glow * 3.99 + grain * .18) / 3.); vec3 own = lampInk(k, GOLD * 1.05, vec3(.95, .16, .12), vec3(.22, .46, 1.)); col = mix(col, own, clamp(glow, 0., 1.) * .46 * (1. - veil)); vec3 core = lampInk(k, vec3(1., .950, .740), vec3(1., .36, .28), vec3(.46, .68, 1.)); col = mix(col, core, k.light); col = mix(col, own * .8, smoothstep(.15, .7, k.near) * (1. - smoothstep(0., .5, k.light)) * (1. - k.thing) * .8);
+  col *= 1. + grain * .035; col = mix(col, INK, smoothstep(.36, .02, min(uv.x, 1. - uv.x)) * smoothstep(.60, .92, uv.y) * .62); float r = rim(px) / U; return mix(col, INK, smoothstep(1.4, -.4, r) * .35);
+}` },
+});
 }
 
 /* ---------- Six more brushes: comic book, neon, blueprint, pixels, hand tinted film, stained glass ---------- */
@@ -3159,7 +3269,7 @@ const gfx = {
     const fill = (q, list) => { q.n = list.length / (q.parts * 4); if (q.n) { gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list), gl.DYNAMIC_DRAW); } };
     fill(this.quads.beam, this.beams); fill(this.quads.spark, this.sparks); fill(this.quads.light, this.pools);
     const strip = q => { if (!q.n) return; gl.bindVertexArray(q.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, q.n); };
-    const each = (kinds, own) => { for (const b of live) if (kinds.includes(b.kind)) { this.set('uTint', b.tint); this.set('uInk', own ? b.ink + 1e-4 : 0); gl.bindVertexArray(b.vao); gl.drawElementsInstanced(gl.TRIANGLES, b.mesh.count, b.mesh.type, 0, b.n); } };
+    const each = (kinds, own, without) => { for (const b of live) if (kinds.includes(b.kind) && !without?.has(b.name)) { this.set('uTint', b.tint); this.set('uInk', own ? b.ink + 1e-4 : 0); gl.bindVertexArray(b.vao); gl.drawElementsInstanced(gl.TRIANGLES, b.mesh.count, b.mesh.type, 0, b.n); } };
     const onto = t => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fb : null); gl.viewport(0, 0, t ? t.w : W, t ? t.h : H); };
     const over = () => gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); // the numbers in the alpha channel stay as they are
     const air = (M, from, body) => { // beams and sparks add to whatever is behind them; in daylight they also cover it
@@ -3171,7 +3281,7 @@ const gfx = {
 
     // 1. What the moon can see
     onto(this.shadow); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
-    this.use('depth'); this.set('uVP', SM); each(['solid']); gl.disable(gl.POLYGON_OFFSET_FILL);
+    this.use('depth'); this.set('uVP', SM); each(['solid'], false, v.distant); gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. Light seen from above
     onto(this.light); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); this.use('light'); strip(this.quads.light); gl.blendEquation(gl.FUNC_ADD);
     // 3. The mirror image in the water
@@ -3565,6 +3675,10 @@ const PLACES = {
   storm: { name: 'The outer rocks', things: [['stack', -7.2, -5.8, 0, 1.4], ['wreck', 6.6, -4.6, -.5, 1.6], ['stack', 7.4, 2.2, 2, 1.1], ['rock2', -6.0, 2.8, 1.4, 1.6], ['rock0', 1.0, -7.4, .3, 1.7], ['wreck', -6.6, 6, 2.4, 1.1], ['stack', 2.4, -9.4, 3, 1.2]] },
 };
 
+const smoke = (t, [x, y, z], n = 7, s = .2, high = 1.35, name = 'fjordSmoke', glow) => { if (still.matches) t = 2; const w = world.wind; for (let k = 0; k < n; k++) { const u = (t * .10 + k / n) % 1, b = u * u * .9; gfx.put(name, x + w[0] * b + Math.sin(u * 6 + k * 2) * .035, y + u ** .9 * high, z + w[1] * b, { size: s * (.6 + 1.5 * u) * smooth(1, .74, u) * smooth(0, .06, u), yaw: k * 2 + t * .3, seed: hash(k), glow }); } }; // toy smoke: small round clouds
+/* The liner of New York: how long and wide she is, and how far her side is from the middle at a height */
+const LINER = { long: 6.9, wide: 1.50, side: .92, rise: .40, stern: .60, band: '#f4e6c2', deck: '#c08a52' }, linerSide = (t, y) => { const h = hullAt(LINER)(t), s = clamp((h.top - y) / (h.top + h.keel)) ** (1 / .62); return [h.x, h.w * Math.sqrt(1 - s * s) ** .55]; };
+
 /* ---------- Five more places: the palm islands, blossom bay, the windmill banks, the deep fjord and the autumn lakes. At the end: something on the horizon for the harbour and the skerries. ---------- */
 { // a block of its own, so that the small tools below keep their names to themselves
 const rgb = {}, C = hex => rgb[hex] ??= linear(hex), any = (list, k) => C(list[hash(k) * list.length | 0]);
@@ -3614,7 +3728,6 @@ const strand = (m, a, b, sag, n, hues = ['#ffe2a0', '#ff9d5c', '#fff0b5'], r = .
 };
 const spotOn = ([, x, z, a = 0, s = 1, y = 0], dx, dy, dz) => [x + (Math.cos(a) * dx + Math.sin(a) * dz) * s, y + dy * s, z + (Math.cos(a) * dz - Math.sin(a) * dx) * s]; // where a point of a model ends up in the world
 const tallPage = () => innerHeight > innerWidth, horizon = (wide, tall, page, narrow = page) => (world.scene !== 'board' ? (tallPage() ? narrow : page) : tallPage() ? tall : wide); // a phone looks another way, so it has a horizon of its own
-const smoke = (t, [x, y, z], n = 7, s = .2, high = 1.35) => { if (still.matches) t = 2; const w = world.wind; for (let k = 0; k < n; k++) { const u = (t * .10 + k / n) % 1, b = u * u * .9; gfx.put('fjordSmoke', x + w[0] * b + Math.sin(u * 6 + k * 2) * .035, y + u ** .9 * high, z + w[1] * b, { size: s * (.6 + 1.5 * u) * smooth(1, .74, u) * smooth(0, .06, u), yaw: k * 2 + t * .3, seed: hash(k) }); } }; // toy smoke: small round clouds
 const hills = (m, domes, hue, o = {}) => { // a range of hills, 1 or so wide: domes [x, z, radius, height]
   domes.forEach(([x, z, r, h], k) => { m.push().move(x, 0, z); mound(m, [[r, -.05], [r * .93, h * .22], [r * .74, h * .56], [r * .45, h * .86], [0, h]], o.seg || 12, hue, { seed: 11 + k * 5 + (o.seed || 0), rough: .16, jag: .10, wide: .6, ...o }); m.pop(); }); return m;
 };
@@ -4263,6 +4376,131 @@ Object.assign(MODELS, {
 });
 crewOf('york', hand('#23304f', '#e8b48c', m => { m.paint('#f2e6c8').push().move(0, .164, 0).lathe([[.038, 0], [.052, .022], [.046, .036], [0, .040]], 12).pop(); m.paint('#1c1f2a', { gloss: .7 }); m.push().move(.030, .164, 0).ball(.034, .008, .036, { detail: 1 }).pop(); }));
 Object.assign(SOLID, { yorkRock0: .32, yorkRock1: .42, yorkLiberty: 1.12, yorkCity: 1.85 }); Object.assign(DRIFTS, { yorkTug: 1, yorkFerry: 1, yorkLiner: .3 }); Object.assign(SEATS, { yorkTug: [-.26, 0], yorkFerry: [-.38, 0] }); Object.assign(GLOWS, { yorkTug: [.5, .36, .14, .5], yorkFerry: [.5, .36, .14, .6], yorkLiberty: [.5, .38, .14, 1.0, .6], yorkCity: [.5, .36, .16, 1.6, 1.2], yorkLiner: [.4, .30, .14, 1.2] });
+const rounded = brick, ball_ = orb, hoop_ = hoop;
+{
+/* New York, 1935: the pieces of a grand harbor. They are seen from much closer than those of a chart, so there is more to them.
+   Every shore stands on something of its own: stone piers at the Battery, timber barges in Brooklyn, black marble in Midtown, a granite star at Liberty Island. */
+const brick = (m, x, y, z, w, h, d, bevel = .01) => { // edges finer than anybody can see are left out: five plain sides, a quarter of the work
+  if (bevel > .0045) return rounded(m, x, y, z, w, h, d, bevel); const X = w / 2, Z = d / 2, Y = y + h;
+  for (const [a, b, c, e, shade] of [[[-X, Y, Z], [X, Y, Z], [X, Y, -Z], [-X, Y, -Z], 1], [[-X, y, Z], [X, y, Z], [X, Y, Z], [-X, Y, Z], 1], [[X, y, -Z], [-X, y, -Z], [-X, Y, -Z], [X, Y, -Z], 1], [[X, y, Z], [X, y, -Z], [X, Y, -Z], [X, Y, Z], 1], [[-X, y, -Z], [-X, y, Z], [-X, Y, Z], [-X, Y, -Z], 1]]) m.flat([a, b, c, e].map(p => [p[0] + x, p[1], p[2] + z]), shade); return m;
+};
+const orb = (m, x, y, z, r, o = {}) => ball_(m, x, y, z, r, { ...o, detail: r < .02 ? 0 : 1 }), hoop = (m, r, t, seg = 24) => hoop_(m, r, t, Math.min(seg, r < .3 ? 22 : 28), 4);
+const POLISH = { gloss: .85, sheen: .55 }, OXIDE = '#b3261c', EGG = '#f4e6c2', VERDI = '#5fae98', NAVY = '#1d2536', OAK = '#8a6040', BRICKS = '#a8573a';
+const rays = (m, x, y, z, n, from, to, r = .011) => { for (let k = 0; k < n; k++) { const a = Math.PI * (k + .5) / n, c = Math.cos(a), s = Math.sin(a), L = to * (k === (n - 1) / 2 ? 1.14 : k % 2 ? .84 : 1); m.rod([x + c * from, y + s * from, z], [x + c * L, y + s * L, z], r, 5, r * .55); } return m; };
+const slab8 = (m, r, y0, y1, hex, o) => { m.paint(hex, o); return m.push().turn('y', Math.PI / 8).lathe([[r, y0], [r, y1 - .012], [r - .012, y1], [0, y1]], 8).pop(); };
+const tier = (m, x0, x1, w, y, h, hex, o = {}) => { // a deck with round ends
+  const n = 10, pts = [], r = Math.min(w * (o.round ?? .75), (x1 - x0) / 2); for (let k = 0; k <= n; k++) { const a = -Math.PI / 2 + Math.PI * k / n; pts.push([x1 - r + Math.cos(a) * r, Math.sin(a) * w / 2]); } for (let k = 0; k <= n; k++) { const a = Math.PI / 2 + Math.PI * k / n; pts.push([x0 + r + Math.cos(a) * r, Math.sin(a) * w / 2]); }
+  m.paint(hex, { gloss: .35 }); const c = (x0 + x1) / 2; pts.forEach((p, k) => { const q = pts[(k + 1) % pts.length], nx = q[1] - p[1], nz = p[0] - q[0], out = nx * (p[0] - c) + nz * p[1] < 0 ? -1 : 1, v = [m.vert(p[0], y, p[1], nx * out, 0, nz * out, .8), m.vert(q[0], y, q[1], nx * out, 0, nz * out, .8), m.vert(q[0], y + h, q[1], nx * out, 0, nz * out), m.vert(p[0], y + h, p[1], nx * out, 0, nz * out)]; m.quad(...v); });
+  m.paint(o.top || hex, { gloss: .2 }); const mid = m.vert(c, y + h, 0, 0, 1, 0), rim = pts.map(p => m.vert(p[0], y + h, p[1], 0, 1, 0)); rim.forEach((v, k) => m.tri(mid, v, rim[(k + 1) % rim.length])); return m;
+};
+const cheval = (m, { frame = JET, trim = GILT, plate = true, wide = .47 } = {}) => { // a tall mirror hanging in a yoke, with a stepped crown and a sunrise on top
+  const W = wide, B = .335, T = .845; m.paint(trim, POLISH).lathe([[.105, .10], [.105, .125], [.045, .155], [.036, .24], [.058, .262], [0, .27]], 14);
+  m.paint(frame, { gloss: .8 }); for (const s of [-1, 1]) { m.tube([[0, .235, 0], [s * W * .55, .245, 0], [s * (W + .035), .33, 0], [s * (W + .045), .47, 0], [s * (W + .045), .61, 0]], .023, 7); } m.paint(trim, POLISH); for (const s of [-1, 1]) { orb(m, s * (W + .045), .625, 0, .040, { detail: 2 }); m.rod([s * (W + .045), .60, 0], [s * (W - .01), .60, 0], .016, 6); }
+  const steps = [[W, B, T], [W * .74, T, T + .060], [W * .44, T + .060, T + .112]]; m.paint(frame, { gloss: .85 }); if (plate) { for (const [w, y0, y1] of steps) brick(m, 0, y0, 0, w * 2, y1 - y0, .058, .008); } else { brick(m, 0, T - .02, 0, W * 2, .05, .062, .008); brick(m, 0, B, 0, W * 2, .05, .062, .008); for (const s of [-1, 1]) brick(m, s * (W - .025), B, 0, .05, T - B, .062, .008); for (const [w, y0, y1] of steps.slice(1)) brick(m, 0, y0, 0, w * 2, y1 - y0, .058, .008); }
+  m.paint(trim, POLISH); for (const [w, y0, y1] of steps) { brick(m, 0, y1 - .013, 0, w * 2 + .02, .018, .074, .004); for (const s of [-1, 1]) brick(m, s * w, y0, 0, .018, y1 - y0, .074, .004); } brick(m, 0, B - .008, 0, W * 2 + .02, .018, .074, .004);
+  if (plate) for (const s of [-1, 1]) { [['#fff4d6', -.62, .62], ['#ffe2a4', -.94, -.66], ['#ffe2a4', .66, .94]].forEach(([hex, a, b]) => { m.paint(hex, { gloss: 1, sheen: 1 }); poly(m, [[a * W, B + .03, s * .032], [b * W, B + .03, s * .032], [b * W, T - .025, s * .032], [a * W, T - .025, s * .032]], [0, 0, s]); }); m.paint(trim, POLISH); m.push().move(0, T + .018, s * .034); rays(m, 0, 0, 0, 7, .018, .085, .006); m.pop(); }
+  m.paint(trim, POLISH); rays(m, 0, T + .108, 0, 5, .02, .13, .012); orb(m, 0, T + .118, 0, .026, { detail: 2 }); return m;
+};
+const tall35 = (m, x, z, w, d, tall, hex, seed, { steps = [[1, .52], [.80, .24], [.60, .14], [.42, .10]], cols = 6, full = .5, crown } = {}) => { // a skyscraper: piers from the ground to the top, and it steps back where the law of 1916 says so
+  m.push().move(x, 0, z); let y = 0; steps.forEach(([k, part], n) => { const h = tall * part, W = w * k, D = d * k; block(m, 0, y - (n ? 0 : .3), 0, W, h + (n ? 0 : .3), D, hex); m.paint(mixHex(hex, '#fff2d0', .42)); const many = Math.max(3, Math.round(cols * k)); for (let q = 0; q <= many; q++) for (const s of [-1, 1]) { const u = (q / many - .5) * .96; brick(m, u * W, y, s * D / 2, W * .035, h * (q % 2 ? 1 : 1.025), .035, .004); brick(m, s * W / 2, y, u * D, .035, h * (q % 2 ? 1 : 1.025), D * .035, .004); } panes(m, W, D, y + h * .03, y + h * .98, many, Math.max(2, Math.round(h * 3.4)), { seed: seed + n * 17, full, glow: 2.4 }); y += h; }); crown?.(m, y, w * steps[steps.length - 1][0]); return m.pop();
+};
+const needle = (m, y, w) => { block(m, 0, y, 0, w * .7, .30, w * .7, STONE); m.paint('#dfe4e6', { gloss: 1, sheen: .7 }).push().move(0, y + .30, 0).lathe([[w * .26, 0], [w * .24, .55], [w * .30, .58], [w * .20, .78], [w * .06, .92], [0, .92]], 12).pop(); m.rod([0, y + 1.2, 0], [0, y + 2.2, 0], .035, 6, .006); lit(m, '#fff0c0', 3); for (let k = 0; k < 8; k++) { const a = TAU * k / 8; m.rod([Math.cos(a) * w * .27, y + .36, Math.sin(a) * w * .27], [Math.cos(a) * w * .25, y + .80, Math.sin(a) * w * .25], .018, 4); } lit(m, '#ff5a3c', 6); orb(m, 0, y + 2.2, 0, .05); };
+const sunCrown = (m, y, w) => { m.paint('#dfe4e6', { gloss: 1, sheen: .8 }); for (let k = 0; k < 6; k++) { const r = w * (.64 - k * .095), h = .24; m.push().move(0, y + k * .20, 0).turn('y', Math.PI / 4).lathe([[r, 0], [r * .96, h * .6], [r * .70, h], [0, h]], 4).pop(); } m.rod([0, y + 1.2, 0], [0, y + 2.7, 0], .10, 8, .008); for (let k = 0; k < 5; k++) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const r = w * (.455 - k * .066) + .012, Y = y + k * .20; lit(m, '#fff0c0', 3.4); for (const s of [-.5, 0, .5]) { const u = s * r, q = (a, b) => [nx * r + nz * (u + a), Y + b, nz * r + nx * (u + a)]; poly(m, [q(-.05, .02), q(.05, .02), q(0, .17)], [nx, .2, nz]); } } };
+const copperCap = (m, y, w) => { m.paint(VERDI).push().move(0, y, 0).turn('y', Math.PI / 4).lathe([[w * .72, 0], [w * .34, .55], [w * .12, .70], [0, .95]], 4).pop(); m.paint(GILT, POLISH).rod([0, y + .9, 0], [0, y + 1.35, 0], .025, 6, .004); };
+const flatCap = (m, y, w) => { m.paint(OAK).push().move(w * .1, y + .22, 0).lathe([[.17, 0], [.17, .30], [0, .42]], 12).pop(); m.paint(JET); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) m.rod([w * .1 + a * .11, y, b * .11], [w * .1 + a * .11, y + .24, b * .11], .014, 4); };
+const pane35 = (m, x, y, z, w, h, s, k = 0) => poly(m, [[x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2 + k, y + h, z], [x - w / 2 + k, y + h, z]], [0, 0, s]);
+
+Object.assign(MODELS, {
+  /* what the pieces stand on, one for each shore */
+  shore0: () => { // a stone pier on piles, with bollards
+    const m = new Model(); m.paint('#5a4632'); for (let k = 0; k < 8; k++) { const a = TAU * k / 8; m.rod([Math.cos(a) * .40, -.3, Math.sin(a) * .40], [Math.cos(a) * .40, .085, Math.sin(a) * .40], .045, 7); } slab8(m, .40, -.05, .055, '#8f8468'); slab8(m, .36, .05, .10, STONE); m.paint(GILT, POLISH); m.push().move(0, .102, 0); hoop(m, .275, .010, 32, 5); m.pop(); m.paint(JET, { gloss: .8 }); for (let k = 0; k < 4; k++) { const a = TAU * (k + .5) / 4; m.push().move(Math.cos(a) * .305, .098, Math.sin(a) * .305).lathe([[.022, 0], [.018, .03], [.030, .038], [.026, .05], [0, .052]], 8).pop(); } return m;
+  },
+  shore1: () => { // a harbor barge: planks, tires and iron corners
+    const m = new Model(); block(m, 0, -.10, 0, .80, .15, .70, '#6b4a30'); for (let k = 0; k < 7; k++) block(m, (k - 3) * .110, .05, 0, .102, .035, .66, ['#b08050', '#a37546', '#bd8d5a'][k % 3]); m.paint(OXIDE, { gloss: .4 }); for (const s of [-1, 1]) brick(m, 0, .015, s * .352, .80, .035, .02, .004); m.paint(JET, { gloss: .7 }); for (const a of [-1, 1]) for (const b of [-1, 1]) { brick(m, a * .37, .03, b * .32, .08, .068, .08, .008); m.push().move(a * .37, .098, b * .32).lathe([[.020, 0], [.016, .035], [.028, .04], [0, .05]], 8).pop(); } for (const s of [-1, 1]) for (const x of [-.2, .2]) { m.push().move(x, -.01, s * .372).turn('x', Math.PI / 2); hoop(m, .048, .020, 12, 6); m.pop(); } return m;
+  },
+  shore2: () => { // three steps of black marble with a ring of footlights
+    const m = new Model(); m.paint(JET, { gloss: .95 }).lathe([[.40, -.2], [.40, .035], [.385, .045], [.33, .045], [.33, .080], [.32, .088], [.26, .088], [.26, .115], [0, .115]], 36); m.paint(GILT, POLISH); for (const [r, y] of [[.402, .030], [.332, .074]]) { m.push().move(0, y, 0); hoop(m, r, .009, 40, 5); m.pop(); } lit(m, '#ffe6b0', 3.4); for (let k = 0; k < 16; k++) { const a = TAU * k / 16; orb(m, Math.cos(a) * .362, .058, Math.sin(a) * .362, .0135, { detail: 1 }); } return m;
+  },
+  shore3: () => { // the granite star of the old fort, green copper on top
+    const m = new Model(), star = (r, k, y0, y1, hex) => { m.paint(hex, { gloss: .15 }); const P = q => { const a = TAU * q / 16, R = q % 2 ? r * k : r; return [Math.cos(a) * R, Math.sin(a) * R]; }; for (let q = 0; q < 16; q++) { const a = P(q), b = P(q + 1); poly(m, [[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], [a[0] + b[0], 0, a[1] + b[1]], .85); poly(m, [[0, y1, 0], [a[0], y1, a[1]], [b[0], y1, b[1]]], [0, 1, 0]); } }; star(.43, .78, -.25, .050, '#8d8f8a'); star(.36, .80, .05, .092, '#b9b4a4'); m.paint(VERDI, { gloss: .5 }).push().move(0, .092, 0).lathe([[.21, 0], [.20, .020], [0, .022]], 24).pop(); m.paint(GILT, POLISH); m.push().move(0, .094, 0); hoop(m, .235, .008, 32, 5); m.pop(); return m;
+  },
+  harborMirror: () => cheval(new Model()),
+  harborSplit: () => cheval(new Model(), { frame: VERDI, plate: false }),
+  harborPlinth: () => { const m = new Model(); m.paint(JET, { gloss: .9 }).lathe([[.21, .10], [.21, .145], [.16, .150], [0, .150]], 24); m.paint(GILT, POLISH); m.push().move(0, .140, 0); hoop(m, .212, .008, 28, 5); m.pop(); return m; },
+
+  /* a searchlight: the drum of a carbon arc lamp on a stepped tower. It shines along +x */
+  harborLight: () => {
+    const m = new Model(); [[.84, -.25, .29, JET], [.72, .04, .07, STONE], [.58, .11, .07, STONE], [.44, .18, .06, STONE]].forEach(([w, y, h, hex]) => block(m, 0, y, 0, w, h, w, hex, { gloss: .5 })); m.paint(GILT, POLISH); for (const [w, y] of [[.84, .030], [.72, .098], [.58, .168]]) for (const s of [-1, 1]) { brick(m, 0, y, s * w / 2, w + .012, .014, .014, .003); brick(m, s * w / 2, y, 0, .014, .014, w + .012, .003); } lit(m, '#ffd98a', 2.6); for (const s of [-1, 1]) for (const q of [-.22, 0, .22]) { pane35(m, q, .055, s * .3625, .07, .032, s); poly(m, [[s * .3625, .055, q - .035], [s * .3625, .055, q + .035], [s * .3625, .087, q + .035], [s * .3625, .087, q - .035]], [s, 0, 0]); }
+    m.paint(JET, { gloss: .8 }).lathe([[.16, .24], [.16, .27], [.07, .30], [0, .30]], 20); for (const s of [-1, 1]) { m.tube([[0, .28, 0], [0, .30, s * .16], [0, .40, s * .285], [0, .60, s * .30]], .030, 7); orb(m, 0, BEAM, s * .31, .050, { detail: 2 }); }
+    m.push().move(-.20, BEAM, 0).turn('z', -Math.PI / 2); m.paint(EGG, { gloss: .7 }).lathe([[0, -.085], [.12, -.07], [.20, -.02], [.235, .04], [.235, .36], [.262, .37], [.262, .425], [.235, .43]], 32); m.paint(GILT, POLISH).lathe([[.240, .10], [.250, .105], [.250, .135], [.240, .14]], 32); m.lathe([[.240, .28], [.250, .285], [.250, .315], [.240, .32]], 32); m.lathe([[.262, .375], [.272, .38], [.272, .415], [.262, .42]], 32); lit(m, '#fff3cc', 9).lathe([[.232, .415], [.15, .432], [0, .438]], 28); m.paint(JET, { gloss: .6 }); for (const r of [.075, .155]) m.lathe([[r + .006, .436], [r + .006, .446], [r - .006, .446], [r - .006, .436]], 28); m.pop(); m.paint(JET, { gloss: .6 }); for (let k = 0; k < 5; k++) brick(m, -.13 + k * .055, .832, 0, .028, .040, .16, .004); return m;
+  },
+
+  /* a lamp of the ship: a round lens in front, a fluted tower behind it. It looks along +x, at the shore */
+  harborPylon: () => {
+    const m = new Model(); m.paint(JET, { gloss: .9 }).lathe([[.50, -.2], [.50, .05], [.42, .06], [.42, .11], [.34, .12], [.34, .17], [0, .17]], 40); m.paint(GILT, POLISH); for (const [r, y] of [[.502, .042], [.422, .100], [.342, .160]]) { m.push().move(0, y, 0); hoop(m, r, .010, 40, 5); m.pop(); } [[.36, .17, .90, EGG], [.28, 1.07, .16, EGG], [.20, 1.23, .13, EGG]].forEach(([w, y, h, hex]) => block(m, -.08, y, 0, w, h, w * 1.25, hex)); m.paint(GILT, POLISH); for (const q of [-.17, -.085, 0, .085, .17]) for (const s of [-1, 1]) brick(m, -.08 + s * .182, .17, q, .014, .90, .024, .003); for (const [w, y] of [[.36, 1.06], [.28, 1.22], [.20, 1.35]]) brick(m, -.08, y, 0, w + .03, .018, w * 1.25 + .03, .004); m.push().move(.10, BEAM, 0).turn('y', Math.PI / 2); m.pop();
+    m.push().move(.085, BEAM, 0).turn('z', -Math.PI / 2); m.paint(JET, { gloss: .8 }).lathe([[.30, 0], [.33, .03], [.33, .115], [.30, .13], [.27, .115]], 36); m.paint(GILT, POLISH).lathe([[.332, .05], [.343, .055], [.343, .085], [.332, .09]], 36); m.pop(); m.paint(GILT, POLISH); for (let k = 0; k < 12; k++) { const a = TAU * k / 12; m.rod([.12, BEAM + Math.sin(a) * .34, Math.cos(a) * .34], [.12, BEAM + Math.sin(a) * (k % 3 ? .42 : .48), Math.cos(a) * (k % 3 ? .42 : .48)], .012, 5, .005); } return m;
+  },
+  harborLens: () => { const m = new Model(); m.push().move(.105, BEAM, 0).turn('z', -Math.PI / 2); m.paint('#ffffff', { glow: 3.4, gloss: 1 }); m.lathe([[.275, 0], [.255, .04], [.20, .062]], 32); m.lathe([[.195, .050], [.175, .078], [.115, .092]], 32); m.lathe([[.110, .080], [.085, .104], [0, .112]], 32); m.pop(); m.push().move(-.08, 1.47, 0).ball(.105, .115, .105, { detail: 2 }).pop(); return m; },
+
+  /* colored glass: a fluted drum between two caps */
+  harborGel: () => { const m = new Model(); m.paint(JET, { gloss: .9 }).lathe([[.36, .06], [.36, .12], [.32, .135], [.32, .20], [.28, .215], [.28, .27], [0, .27]], 32); m.lathe([[.29, .93], [.29, .965], [.24, .985], [.24, 1.02], [.15, 1.04], [0, 1.05]], 32); m.paint(GILT, POLISH); for (const [r, y] of [[.362, .108], [.322, .188], [.292, .262], [.292, .938], [.242, 1.0]]) { m.push().move(0, y, 0); hoop(m, r, .009, 32, 5); m.pop(); } for (let k = 0; k < 8; k++) { const a = TAU * (k + .5) / 8; m.rod([Math.cos(a) * .285, .26, Math.sin(a) * .285], [Math.cos(a) * .285, .94, Math.sin(a) * .285], .012, 5); } m.rod([0, 1.04, 0], [0, 1.18, 0], .018, 6, .004); return m; },
+  harborRed: () => { const m = new Model(); m.paint('#ff3b30', { gloss: 1, glow: 1.6 }).lathe([[.262, .27], [.262, .93]], 28); return m; },
+  harborBlue: () => { const m = new Model(); m.paint('#2f7dff', { gloss: 1, glow: 1.9 }).lathe([[.262, .27], [.262, .93]], 28); return m; },
+
+  /* what stands in the way, one for each shore */
+  wall0: () => { const m = new Model(); block(m, 0, -.2, 0, .80, .30, .80, '#6b4a30'); const crate = (x, y, z, w, h, hex, a) => { m.push().move(x, y, z).turn('y', a); block(m, 0, 0, 0, w, h, w, hex); m.paint(mixHex(hex, '#3a2a1a', .45)); for (const s of [-1, 1]) { for (const q of [-1, 1]) { brick(m, q * (w / 2 - .025), 0, s * w / 2, .045, h, .014, .003); brick(m, s * w / 2, 0, q * (w / 2 - .025), .014, h, .045, .003); } for (const y1 of [0, h - .04]) { brick(m, 0, y1, s * w / 2, w, .04, .014, .003); brick(m, s * w / 2, y1, 0, .014, .04, w, .003); } } m.pop(); }; crate(-.14, .10, -.12, .40, .38, '#c0935c', .06); crate(.20, .10, -.16, .28, .27, '#a87a48', -.1); crate(-.18, .10, .24, .26, .24, '#a87a48', .2); crate(-.08, .48, -.08, .34, .32, '#cda06a', -.18); m.paint(OXIDE, { gloss: .5 }); for (const [x, z] of [[.17, .20], [.31, .10]]) { m.push().move(x, .10, z).lathe([[.080, 0], [.095, .07], [.095, .17], [.080, .24], [0, .24]], 14).pop(); } m.paint(GILT, POLISH); for (const [x, z] of [[.17, .20], [.31, .10]]) for (const y of [.16, .28]) { m.push().move(x, y, z); hoop(m, .097, .007, 14, 4); m.pop(); } return m; },
+  wall1: () => { const m = new Model(); block(m, 0, -.2, 0, .74, .32, .74, BRICKS); block(m, 0, .12, 0, .80, .035, .80, EGG); m.paint(JET, { gloss: .5 }); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) m.rod([a * .23, .15, b * .23], [a * .20, .42, b * .20], .022, 6); for (const s of [-1, 1]) { m.rod([-.22, .18, s * .225], [.21, .40, s * .205], .009, 4); m.rod([s * .225, .18, .22], [s * .205, .40, -.21], .009, 4); } m.paint(JET).lathe([[.30, .40], [.30, .425], [0, .425]], 20); for (let k = 0; k < 20; k++) { const a = TAU * k / 20; m.paint(['#a06a40', '#94603a', '#ad774a'][k % 3], { gloss: .15 }).rod([Math.cos(a) * .245, .425, Math.sin(a) * .245], [Math.cos(a) * .238, .93, Math.sin(a) * .238], .042, 6); } m.paint(GILT, { gloss: .6 }); for (const y of [.50, .64, .78, .89]) { m.push().move(0, y, 0); hoop(m, .288, .009, 28, 4); m.pop(); } m.paint(NAVY, { gloss: .4 }).lathe([[.335, .92], [.10, 1.13], [0, 1.17]], 20); return m; }, // a water tank on a Brooklyn roof
+  wall2: () => { const m = new Model(); [[.78, -.2, .56, STONE], [.60, .36, .44, STONE], [.44, .80, .34, STONE], [.28, 1.14, .20, STONE]].forEach(([w, y, h, hex], n) => { block(m, 0, y, 0, w, h, w, hex); m.paint(mixHex(STONE, '#fff2d0', .5)); for (const s of [-1, 1]) for (const q of [-.42, -.14, .14, .42]) { brick(m, q * w, Math.max(0, y), s * w / 2, w * .06, h - (n ? 0 : .2) + .02, .022, .003); brick(m, s * w / 2, Math.max(0, y), q * w, .022, h - (n ? 0 : .2) + .02, w * .06, .003); } panes(m, w, w, Math.max(.04, y + .02), y + h - .01, 3, 4, { seed: 5 + n * 9, full: .85, glow: 2.6 }); }); m.paint(GILT, POLISH); rays(m, 0, 1.33, 0, 5, .02, .17, .012); m.rod([0, 1.33, 0], [0, 1.72, 0], .018, 6, .004); return m; },
+  wall3: () => { const m = mound(new Model(), [[.45, -.25], [.45, .08], [.39, .30], [.27, .46], [0, .50]], 12, ['#7d8587', '#8d9594', '#6f787c'], { seed: 71, rough: .14, jag: .10 }); m.paint('#5d8a5c'); for (const [x, y, z, r] of [[-.16, .44, .06, .13], [.05, .52, -.12, .16], [.17, .42, .12, .11]]) m.push().move(x, y, z).ball(r, r * .8, r, { detail: 2, bend: (a, b, c) => 1 + .10 * Math.sin(a * 7 + b * 9) }).pop(); m.paint(EGG).rod([0, .46, 0], [0, 1.16, 0], .016, 6); m.paint(GILT, POLISH); orb(m, 0, 1.17, 0, .028); m.paint(OXIDE, { flap: .9 }); m.sheet((u, v) => [.02 + u * .30, .94 + v * .17 - u * .02, Math.sin(u * 5) * .025], 6, 2); return m; },
+
+  /* Brooklyn: a flat car on rails, with a mirror on board */
+  harborTrack: () => { const m = new Model(); m.paint('#5a4632'); for (const x of [-.33, .33]) for (const s of [-1, 1]) m.rod([x, -.3, s * .26], [x, .06, s * .22], .036, 6); for (const s of [-1, 1]) block(m, 0, .02, s * .20, 1.0, .05, .07, '#6b4a30'); for (let k = 0; k < 5; k++) block(m, (k - 2) * .2, .07, 0, .085, .030, .60, '#8a6040'); m.paint('#e8d3a0', { gloss: 1, sheen: .7 }); for (const s of [-1, 1]) { brick(m, 0, .10, s * .19, 1.0, .012, .050, .002); brick(m, 0, .112, s * .19, 1.0, .028, .022, .002); } return m; },
+  harborBuffer: () => { const m = new Model(); m.paint(OXIDE, { gloss: .5 }); for (const s of [-1, 1]) { m.rod([.43, .10, s * .19], [.43, .34, s * .19], .028, 6); m.rod([.30, .10, s * .19], [.43, .28, s * .19], .018, 5); } brick(m, .43, .25, 0, .05, .085, .52, .008); lit(m, '#ff6a4a', 4); orb(m, .43, .385, .19, .030, { detail: 1 }); orb(m, .43, .385, -.19, .030, { detail: 1 }); return m; }, // stands at the end of the rails, on the +x side
+  harborStop: () => { const m = new Model(); m.paint(GILT, POLISH); m.push().move(0, .104, 0); hoop(m, .10, .012, 24, 5); m.pop(); return m; },
+  harborCar: () => { const m = new Model(); m.paint(JET, { gloss: .7 }); for (const x of [-.24, .24]) for (const s of [-1, 1]) { m.push().move(x, .185, s * .19).turn('x', Math.PI / 2).lathe([[0, -.022], [.060, -.022], [.060, .022], [0, .022]], 16).pop(); } m.paint(GILT, POLISH); for (const x of [-.24, .24]) for (const s of [-1, 1]) { m.push().move(x, .185, s * .215).turn('x', s * Math.PI / 2).lathe([[.020, 0], [0, .012]], 8).pop(); } block(m, 0, .205, 0, .74, .055, .50, OXIDE, { gloss: .6 }); m.paint(GILT, POLISH); for (const s of [-1, 1]) brick(m, 0, .222, s * .252, .74, .016, .010, .002); for (let k = 0; k < 6; k++) block(m, (k - 2.5) * .118, .26, 0, .108, .018, .46, ['#b08050', '#a37546'][k % 2]); m.paint(JET, { gloss: .6 }); for (const s of [-1, 1]) { brick(m, s * .40, .215, 0, .07, .035, .06, .006); m.push().move(s * .43, .232, 0).turn('z', s * -Math.PI / 2).lathe([[.036, 0], [.036, .014], [0, .014]], 10).pop(); } return m; },
+
+  /* Midtown: a stage that turns, three mirrors on it and an orchestra shell in the middle */
+  harborTable: () => {
+    const m = new Model(), R = 1.66; m.paint(JET, { gloss: .9 }).lathe([[R + .05, -.25], [R + .05, .045], [R, .055]], 72); m.paint(GILT, POLISH); m.push().move(0, .045, 0); hoop(m, R + .052, .013, 72, 5); m.pop(); lit(m, '#ffe6b0', 3.2); for (let k = 0; k < 36; k++) { const a = TAU * k / 36; orb(m, Math.cos(a) * (R + .055), .008, Math.sin(a) * (R + .055), .017, { detail: 1 }); } return m;
+  },
+  harborDisc: () => { // the part that turns
+    const m = new Model(), R = 1.62; m.paint(JET, { gloss: .9 }).lathe([[R, .02], [R, .085], [R - .02, .095]], 72); for (let k = 0; k < 32; k++) { const a = TAU * k / 32, b = TAU * (k + 1) / 32, P = (r, q) => [Math.cos(q) * r, .095, Math.sin(q) * r], dark = k % 2; m.paint(dark ? '#232a3c' : '#e9d9b2', { gloss: .7 }); poly(m, [P(.52, a), P(1.02, a), P(1.02, b), P(.52, b)], [0, 1, 0]); m.paint(dark ? '#e9d9b2' : '#232a3c', { gloss: .7 }); poly(m, [P(1.02, a), P(R - .13, a), P(R - .13, b), P(1.02, b)], [0, 1, 0]); m.paint(OXIDE, { gloss: .7 }); poly(m, [P(R - .13, a), P(R - .02, a), P(R - .02, b), P(R - .13, b)], [0, 1, 0]); } m.paint(GILT, POLISH); for (const r of [.52, 1.02, R - .13, R - .02]) { m.push().move(0, .097, 0); hoop(m, r, .010, 72, 5); m.pop(); }
+    m.paint(JET, { gloss: .9 }).lathe([[.52, .09], [.52, .15], [.44, .16], [.44, .22], [.36, .23], [.36, .29], [.27, .30], [.27, .84], [.33, .86], [.33, .90], [.22, .93], [0, .94]], 40); m.paint(GILT, POLISH); for (const [r, y] of [[.522, .142], [.442, .212], [.362, .282], [.332, .88]]) { m.push().move(0, y, 0); hoop(m, r, .010, 40, 5); m.pop(); } for (let k = 0; k < 16; k++) { const a = TAU * k / 16; m.rod([Math.cos(a) * .272, .30, Math.sin(a) * .272], [Math.cos(a) * .272, .84, Math.sin(a) * .272], .014, 5); } lit(m, '#ffe2a0', 4).push().move(0, 1.03, 0).ball(.115, .115, .115, { detail: 3 }).pop(); m.paint(GILT, POLISH); m.push().move(0, 1.03, 0); hoop(m, .122, .008, 28, 4); m.pop(); m.rod([0, 1.13, 0], [0, 1.30, 0], .016, 6, .003); return m;
+  },
+
+  /* Liberty Island: the powerhouse, and far away at the Battery the drawbridge that hangs on it */
+  harborPower: () => { const m = new Model(); block(m, 0, -.2, 0, .86, .30, .86, '#8d8f8a'); block(m, 0, .10, 0, .74, .20, .74, BRICKS); block(m, 0, .30, 0, .80, .030, .80, EGG); lit(m, '#ffd98a', 2.4); for (const s of [-1, 1]) for (const q of [-.22, 0, .22]) { pane35(m, q, .14, s * .3725, .11, .11, s); poly(m, [[s * .3725, .14, q - .055], [s * .3725, .14, q + .055], [s * .3725, .25, q + .055], [s * .3725, .25, q - .055]], [s, 0, 0]); } m.paint(BRICKS); for (const s of [-1, 1]) { m.push().move(s * .27, .32, -.27).lathe([[.085, 0], [.060, .86], [.078, .88], [.078, .94], [.05, .94]], 18).pop(); } m.paint(EGG); for (const s of [-1, 1]) { m.push().move(s * .27, 1.06, -.27).lathe([[.064, 0], [.063, .06]], 18).pop(); } m.paint(VERDI, { gloss: .6 }); for (const s of [-1, 1]) m.tube([[s * .22, .33, .05], [s * .25, .60, .05], [s * .17, .86, .05], [0, .93, .05]], .026, 7); m.paint(GILT, POLISH); m.push().move(0, .33, .05).lathe([[.15, 0], [.15, .03], [.07, .06], [.05, .12], [0, .12]], 20).pop(); return m; },
+  harborRotor: () => { const m = new Model(); m.push().move(0, BEAM, .05); m.paint('#d98a4a', { gloss: .9, sheen: .6, glow: 1.5 }).ball(.105, .105, .105, { detail: 3 }); m.paint(GILT, { ...POLISH, glow: 1.2 }); for (let k = 0; k < 3; k++) { m.push().turn('y', TAU * k / 6).turn('x', Math.PI / 2); hoop(m, .165, .013, 32, 5); m.pop(); } m.pop(); return m; },
+  harborTowers: () => { const m = new Model(); for (const s of [-1, 1]) { block(m, 0, -.25, s * .74, .62, .36, .40, '#8f8468'); block(m, 0, .11, s * .76, .46, .62, .30, STONE); block(m, 0, .73, s * .76, .54, .05, .38, EGG); m.paint(VERDI, { gloss: .4 }).push().move(0, .78, s * .76).turn('y', Math.PI / 4).lathe([[.26, 0], [.10, .20], [0, .30]], 4).pop(); m.paint(GILT, POLISH).rod([0, 1.05, s * .76], [0, 1.22, s * .76], .013, 6, .003); lit(m, '#ffd98a', 2.6); for (const q of [-.12, .12]) for (const a of [-1, 1]) poly(m, [[a * .2325, .40, s * .76 + q * .6 - .035], [a * .2325, .40, s * .76 + q * .6 + .035], [a * .2325, .58, s * .76 + q * .6 + .035], [a * .2325, .58, s * .76 + q * .6 - .035]], [a, 0, 0]); } return m; }, // the light goes through along x, the road crosses it along z
+  harborLeaf: () => { const m = new Model(), L = .58; block(m, L / 2, .06, 0, L, .035, .38, '#6f6a70'); m.paint(OXIDE, { gloss: .5 }); for (const s of [-1, 1]) { brick(m, L / 2, -.17, s * .185, L, .035, .028, .004); brick(m, L / 2, .04, s * .185, L, .035, .028, .004); brick(m, L / 2, .20, s * .185, L, .022, .022, .004); for (let k = 0; k < 4; k++) { const x = k * L / 4 + .01; m.rod([x, -.15, s * .185], [x + L / 4, .05, s * .185], .013, 5); m.rod([x + L / 4 - .01, -.15, s * .185], [x + L / 4 - .01, .21, s * .185], .011, 5); } } m.paint(BRICKS); brick(m, L / 2, -.15, 0, L * .96, .20, .30, .01); lit(m, '#ff5a3c', 5); orb(m, L - .02, .25, .185, .026); orb(m, L - .02, .25, -.185, .026); return m; }, // turns about its left end
+  harborCorner: () => { const m = new Model(); [[1.02, -.25, .29, JET], [.90, .04, .08, STONE], [.72, .12, .08, STONE]].forEach(([w, y, h, hex]) => block(m, 0, y, 0, w, h, w, hex, { gloss: .5 })); m.paint(GILT, POLISH); for (const [w, y] of [[1.02, .028], [.90, .106], [.72, .188]]) for (const s of [-1, 1]) { brick(m, 0, y, s * w / 2, w + .014, .015, .015, .003); brick(m, s * w / 2, y, 0, .015, .015, w + .014, .003); } for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { m.paint(EGG).push().move(a * .40, .12, b * .40).lathe([[.055, 0], [.045, .02], [.040, .20], [.055, .22], [0, .23]], 12).pop(); lit(m, '#ffe2a0', 4); orb(m, a * .40, .40, b * .40, .050, { detail: 2 }); } return m; },
+  harborBulb: () => { const m = new Model(); m.paint(OXIDE, { gloss: .5 }).lathe([[0, -.05], [.050, -.035], [.055, .02], [.03, .035], [0, .036]], 12); lit(m, '#ffe6a0', 6); orb(m, 0, .065, 0, .034, { detail: 1 }); return m; },
+
+  /* the liner, and her lights in four parts: one for each shore */
+  liner35: () => {
+    const m = hull(new Model(), '#141824', LINER); tier(m, -2.55, 2.05, 1.16, .90, .24, EGG, { top: '#c79a62' }); tier(m, -2.15, 1.85, 1.02, 1.14, .21, EGG, { top: '#c79a62' }); tier(m, -1.70, 1.62, .84, 1.35, .17, EGG, { top: '#d9c79c' }); tier(m, .98, 1.56, .72, 1.52, .15, EGG, { top: '#d9c79c' }); block(m, 1.34, 1.52, 0, .16, .11, 1.26, EGG); tier(m, 2.10, 3.02, .62, 1.0, .10, EGG, { round: 1 }); m.paint(OXIDE); for (const s of [-1, 1]) m.tube(Array.from({ length: 25 }, (_, k) => { const [x, z] = linerSide(.02 + k / 24 * .965, .06); return [x, .06, s * (z + .004)]; }), .030, 5);
+    for (const [x, h, r] of [[.72, .98, 1], [-.22, .92, .97], [-1.12, .78, .92]]) { const ring = (y, k) => Array.from({ length: 25 }, (_, q) => { const a = TAU * q / 24; return [x - y * .24 + Math.cos(a) * .27 * r * k * (Math.cos(a) < 0 ? 1.25 : 1), 1.50 + y, Math.sin(a) * .185 * r * k]; }); m.paint('#c22a1e', { gloss: .55 }).loft([ring(0, 1.08), ring(.04, 1), ring(h * .74, .95)], { caps: false }); m.paint('#141824', { gloss: .55 }).loft([ring(h * .74, .965), ring(h, .95), ring(h, .80), ring(h - .10, .74)], { caps: false }); m.paint(EGG, { gloss: .5 }); m.tube(ring(h * .74, .972).slice(0, 24), .010, 5, true); }
+    m.paint('#8a6040'); m.rod([2.42, 1.05, 0], [2.32, 2.62, 0], .030, 7, .012); m.rod([-2.02, 1.3, 0], [-2.14, 2.36, 0], .026, 7, .010); m.paint(EGG, { gloss: .4 }); for (const s of [-1, 1]) for (let k = 0; k < 9; k++) m.push().move(-1.42 + k * .29, 1.42, s * .49).ball(.105, .045, .042, { detail: 2 }).pop(); m.paint(GILT, POLISH); m.push().move(3.30, 1.06, 0).turn('z', .5); rays(m, 0, 0, 0, 5, .02, .16, .012); m.pop(); m.paint(JET); for (const [x, z] of [[2.62, .16], [2.62, -.16], [-2.70, .2], [-2.70, -.2]]) m.push().move(x, 1.0, z).lathe([[.05, 0], [.05, .10], [.07, .11], [0, .12]], 10).pop(); return m;
+  },
+  liner35_0: () => linerSideLights(1), liner35_2: () => linerSideLights(-1),
+  liner35_1: () => { const m = new Model(); strand(m, [3.32, 1.32, 0], [2.32, 2.62, 0], .10, 12, ['#ffe2a0', '#fff3cc'], .030); strand(m, [2.32, 2.62, 0], [.52, 2.46, 0], .16, 16, ['#ffe2a0', '#fff3cc'], .030); lit(m, '#ffe2a0', 4); for (let k = 0; k < 9; k++) { const a = (k - 4) * .30; const R = .305, x = 1.26 + Math.cos(a) * R, z = Math.sin(a) * .365, c = Math.cos(a), s = Math.sin(a); poly(m, [[x + .008 * c - .035 * s, 1.57, z + .008 * s + .035 * c], [x + .008 * c + .035 * s, 1.57, z + .008 * s - .035 * c], [x + .008 * c + .035 * s, 1.63, z + .008 * s - .035 * c], [x + .008 * c - .035 * s, 1.63, z + .008 * s + .035 * c]], [c, 0, s]); } for (const [x1, w, y] of [[2.05, 1.16, .98], [1.85, 1.02, 1.21]]) for (let k = 0; k < 11; k++) { const a = (k - 5) * .27, r = w * .75, x = x1 - r + Math.cos(a) * r, z = Math.sin(a) * w / 2, nx = Math.cos(a) / r, nz = Math.sin(a) / (w / 2), l = Math.hypot(nx, nz), c = nx / l, s = nz / l; poly(m, [[x + .008 * c - .040 * s, y, z + .008 * s + .040 * c], [x + .008 * c + .040 * s, y, z + .008 * s - .040 * c], [x + .008 * c + .040 * s, y + .085, z + .008 * s - .040 * c], [x + .008 * c - .040 * s, y + .085, z + .008 * s + .040 * c]], [c, 0, s]); } lit(m, '#ffffff', 7); orb(m, 2.32, 2.64, 0, .045); return m; },
+  liner35_3: () => { const m = new Model(); strand(m, [-2.14, 2.36, 0], [-3.40, 1.16, 0], .08, 13, ['#ffe2a0', '#fff3cc'], .030); strand(m, [-1.45, 2.30, 0], [-2.14, 2.36, 0], .06, 7, ['#ffe2a0', '#fff3cc'], .030); lit(m, '#ffe2a0', 4); for (const [x0, w, y] of [[-2.55, 1.16, .98], [-2.15, 1.02, 1.21], [-1.70, .84, 1.41]]) for (let k = 0; k < 11; k++) { const a = Math.PI + (k - 5) * .27, r = w * .75, x = x0 + r + Math.cos(a) * r, z = Math.sin(a) * w / 2, nx = Math.cos(a) / r, nz = Math.sin(a) / (w / 2), l = Math.hypot(nx, nz), c = nx / l, s = nz / l; poly(m, [[x + .008 * c - .040 * s, y, z + .008 * s + .040 * c], [x + .008 * c + .040 * s, y, z + .008 * s - .040 * c], [x + .008 * c + .040 * s, y + .085, z + .008 * s - .040 * c], [x + .008 * c - .040 * s, y + .085, z + .008 * s + .040 * c]], [c, 0, s]); } lit(m, '#ffffff', 7); orb(m, -2.14, 2.38, 0, .040); return m; },
+
+  /* what flies here: biplanes over the bay, not gulls */
+  harborPlane: () => { const m = new Model(); m.paint('#d8432f', { gloss: .6 }).loft(Array.from({ length: 9 }, (_, k) => { const t = k / 8, x = lerp(-.52, .40, t), r = .085 * Math.sin(Math.PI * Math.min(1, t * .80 + .16)) ** .7; return Array.from({ length: 13 }, (_, q) => { const a = TAU * q / 12; return [x, Math.cos(a) * r * 1.1, Math.sin(a) * r]; }); })); m.paint(EGG, { gloss: .5 }); for (const y of [-.075, .175]) { m.push().move(.10 + y * .25, y, 0).box(.22, .020, 1.36, .009).pop(); } m.paint(NAVY); for (const s of [-1, 1]) { for (const z of [.22, .54]) { m.rod([.06, -.06, s * z], [.10, .18, s * z], .010, 4); m.rod([.18, -.06, s * z], [.20, .18, s * z], .010, 4); } } m.paint('#d8432f', { gloss: .6 }); brick(m, -.47, -.005, 0, .16, .016, .44, .006); brick(m, -.50, 0, 0, .16, .18, .016, .006); m.paint(GILT, POLISH); m.push().move(.40, 0, 0).ball(.045, .05, .05, { detail: 2 }).pop(); m.paint(EGG, { gloss: .4 }); m.push().move(.445, 0, 0).turn('x', .6); brick(m, 0, -.20, 0, .012, .40, .038, .004); m.pop(); m.paint(NAVY); for (const s of [-1, 1]) { m.rod([.16, -.06, s * .07], [.18, -.17, s * .13], .012, 4); m.push().move(.18, -.18, s * .14).ball(.048, .048, .018, { detail: 1 }).pop(); } lit(m, '#ff5a3c', 6); orb(m, .10, -.06, .69, .026); lit(m, '#7affb0', 5); orb(m, .10, -.06, -.69, .026); lit(m, '#fff3cc', 6); orb(m, -.58, .02, 0, .022); return m; },
+
+  /* what stands behind each shore */
+  midtown0: () => { const m = new Model(); block(m, 0, -.4, .4, 12.6, .56, 5.6, '#57606c'); tall35(m, -.2, -.5, 2.1, 1.6, 6.6, '#cbbfa4', 3, { steps: [[1, .16], [.78, .22], [.62, .40], [.46, .16], [.34, .06]], cols: 9, crown: needle }); tall35(m, 3.3, -.1, 1.45, 1.45, 5.6, '#b7b4ae', 21, { steps: [[1, .34], [.80, .26], [.62, .30], [.50, .10]], cols: 7, crown: sunCrown }); tall35(m, -3.4, .1, 1.9, 1.0, 5.1, '#c6b48c', 37, { steps: [[1, .46], [.86, .30], [.70, .16], [.52, .08]], cols: 9 }); tall35(m, 1.6, 1.0, 1.2, 1.0, 3.3, BRICKS, 51, { crown: flatCap }); tall35(m, -1.75, 1.3, 1.15, 1.0, 2.7, '#a8785a', 63, { crown: flatCap }); tall35(m, 5.0, .9, 1.3, 1.2, 3.7, DUSKY, 77, { crown: copperCap }); tall35(m, -5.2, .8, 1.3, 1.2, 3.4, '#a8785a', 81, { crown: copperCap }); tall35(m, .3, 2.1, .9, .8, 1.7, '#8f8468', 92); tall35(m, 3.1, 1.8, 1.0, .8, 2.0, STONE, 97); tall35(m, -3.5, 1.9, 1.0, .8, 1.8, BRICKS, 103); return m; },
+  midtown1: () => { const m = new Model(); block(m, 0, -.4, 0, 9.0, .56, 4.2, '#57606c'); [[-3.4, 0, 1.3, 3.0, '#a8785a', copperCap], [-1.8, -.3, 1.5, 4.2, STONE, 0], [-.1, .4, 1.2, 2.5, BRICKS, flatCap], [1.4, -.2, 1.5, 3.6, '#b9b1a4', needle], [3.1, .1, 1.4, 2.7, DUSKY, copperCap]].forEach(([x, z, w, h, hex, crown], k) => tall35(m, x, z, w, w * .85, h, hex, 200 + k * 13, { cols: 6, crown: crown || undefined })); return m; },
+  brooklyn0: () => { const m = new Model(); block(m, 0, -.4, 0, 13, .56, 4.4, '#57606c'); for (let k = 0; k < 9; k++) { const x = -5.6 + k * 1.4, h = 1.0 + hash(k + 3) * .9, hex = [BRICKS, '#8f4a33', '#b86a48'][k % 3]; block(m, x, .1, .9, 1.26, h, 1.4, hex); block(m, x, .1 + h, .9, 1.32, .07, 1.46, EGG); m.push().move(x, .1, .9); panes(m, 1.26, 1.4, .12, h - .06, 5, Math.round(h * 4), { seed: 300 + k * 7, full: .5 }); m.pop(); if (k % 3 === 1) { m.push().move(x, .17 + h, .7); flatCap(m, 0, .6); m.pop(); } } m.paint('#8d3a2a'); for (const [x, r, h] of [[-3.2, .8, 1.9], [2.4, .95, 2.3]]) { m.push().move(x, .1, -1.0).lathe([[r, 0], [r, h], [0, h + .16]], 28).pop(); m.paint(EGG); for (let k = 0; k < 14; k++) { const a = TAU * k / 14; m.rod([x + Math.cos(a) * (r + .06), .1, -1.0 + Math.sin(a) * (r + .06)], [x + Math.cos(a) * (r + .06), h + .3, -1.0 + Math.sin(a) * (r + .06)], .026, 4); } m.push().move(x, h + .28, -1.0); hoop(m, r + .06, .03, 28, 4); m.pop(); m.paint('#8d3a2a'); } for (const x of [-.6, 5.2]) { m.paint(BRICKS).push().move(x, .1, -.6).lathe([[.20, 0], [.13, 3.1], [.17, 3.14], [.17, 3.28], [.10, 3.28]], 18).pop(); m.paint(EGG).push().move(x, 2.6, -.6).lathe([[.150, 0], [.142, .20]], 18).pop(); } return m; }, // warehouses, gas tanks and chimneys
+  isle35: () => { const m = mound(new Model(), [[2.6, -.3], [2.55, .10], [2.2, .26], [0, .30]], 26, ['#5d7f58', '#688c62', '#52734e'], { seed: 91, rough: .05, jag: .02 }); m.paint('#8f8468').lathe([[2.66, -.3], [2.66, .07], [2.5, .10]], 26); m.push().move(0, .24, 0); m.paint(BRICKS).lathe([[.95, 0], [.95, .52], [.88, .55], [.70, .55], [.70, .30], [0, .30]], 32); lit(m, '#ffd98a', 2.4); for (let k = 0; k < 16; k++) { const a = TAU * k / 16, c = Math.cos(a), s = Math.sin(a), w = .06; poly(m, [[c * .957 - s * w, .20, s * .957 + c * w], [c * .957 + s * w, .20, s * .957 - c * w], [c * .957 + s * w, .36, s * .957 - c * w], [c * .957 - s * w, .36, s * .957 + c * w]], [c, 0, s]); } m.pop(); for (let k = 0; k < 14; k++) { const a = hash(k) * TAU, r = 1.35 + hash(k + 5) * .8, s = .20 + hash(k + 9) * .14; m.paint(['#4f7a52', '#5d8a5c', '#456d4a'][k % 3]).push().move(Math.cos(a) * r, .34 + s * .5, Math.sin(a) * r).ball(s, s * .9, s, { detail: 2 }).pop(); } return m; }, // Governors Island, with the round fort
+});
+function linerSideLights(s) { // portholes and windows along one side of the ship
+  const m = new Model(); lit(m, '#ffdf96', 4); for (const [y, from, to, n] of [[.30, .10, .86, 34], [.50, .07, .89, 37], [.70, .05, .91, 39]]) for (let k = 0; k < n; k++) { const t = lerp(from, to, k / (n - 1)), [x, z] = linerSide(t, y), [x2, z2] = linerSide(t + .004, y), a = Math.atan2(z2 - z, x2 - x), w = .026; poly(m, [[x - w * Math.cos(a), y, s * (z + .012 - w * Math.sin(a))], [x + w * Math.cos(a), y, s * (z + .012 + w * Math.sin(a))], [x + w * Math.cos(a), y + .050, s * (z + .012 + w * Math.sin(a))], [x - w * Math.cos(a), y + .050, s * (z + .012 - w * Math.sin(a))]], [0, 0, s]); }
+  for (const [x0, x1, w, y, h, n] of [[-1.72, 1.22, 1.16, .97, .10, 24], [-1.42, 1.12, 1.02, 1.21, .085, 21], [-1.10, 1.02, .84, 1.40, .065, 18]]) for (let k = 0; k < n; k++) pane35(m, lerp(x0, x1, k / (n - 1)), y, s * (w / 2 + .010), .082, h, s); lit(m, '#fff3cc', 6); for (const x of [.98, .02, -.90]) orb(m, x, 1.54, s * .30, .034, { detail: 1 }); return m;
+}
+Object.assign(SOLID, { isle35: 2.7 }); Object.assign(KIND, { harborRed: 'glass', harborBlue: 'glass' });
+}
 
 /* San Francisco, 1854 */
 const PLANK = ['#b08a5e', '#a37d52', '#bd976b'], RAW = '#caa676', GREYED = '#8f8574', CANVAS = '#f3e9d0', STRAW = ['#cdb06a', '#c1a35d', '#d8bd7a'];
@@ -4438,6 +4676,13 @@ Object.assign(PLACES, {
 }
 }
 }
+
+/* The harbor of New York on the day the great liner comes in. What stands round it is listed by the harbor itself (HARBORS) */
+Object.assign(PLACES, {
+  liner: { name: 'New York, 1935', story: 'In 1935 the biggest ship in the world came in here for the first time', raft: 'harborMirror', birds: 'harborPlane', things: [],
+    models: ['shore0', 'shore1', 'shore2', 'shore3', 'wall0', 'wall1', 'wall2', 'wall3', 'harborSplit', 'pane', 'harborPlinth', 'harborLight', 'harborPylon', 'harborLens', 'harborGel', 'harborRed', 'harborBlue', 'harborTrack', 'harborBuffer', 'harborStop', 'harborCar', 'harborTable', 'harborDisc', 'harborPower', 'harborRotor', 'harborTowers', 'harborLeaf', 'harborCorner', 'harborBulb', 'liner35', 'liner35_0', 'liner35_1', 'liner35_2', 'liner35_3', 'midtown0', 'midtown1', 'brooklyn0', 'isle35', 'yorkLiberty', 'yorkBridge', 'yorkSkyline', 'yorkTug', 'yorkFerry', 'yorkAirship', 'fjordSmoke', 'halo', 'arrow'],
+    sound: { sea: .5, wind: .4, bed: 'city', loud: .08, calls: [['foghorn', .05, .8], ['bell', .06, .8]] } },
+});
 
 /* ---------- More places: fire mountain, the red arches, the drowned city, the sea castle and the ship graveyard. ---------- */
 { // the braces keep the small tools of this part to itself
@@ -5856,6 +6101,28 @@ function borrowed(at, seed) { // for tonight's storm and the long watch: the wor
 }
 const worldOf = level => asWorld(level.world || WORLDS[level.id] || CHAPTER_WORLDS[level.at || CHAPTERS[level.chapter].id]);
 
+/* ---------- Grand harbors: one big puzzle each, on four shores that depend on one another. Plain data. ----------
+   A side is written down as you see it with the ship ahead: u -4 to 4 from left to right, v 5 to 9 from far to near; the ship's lamp is at 0, 4.
+   mirrors and splitters: [u, v, lean], lean 0 is / and 1 is the other way. cars: a mirror that rolls between stops. table: a stage that turns, with mirrors [across, down, lean] round its middle.
+   glass: [u, v, 1 red or 2 blue]. light: [u, v, direction], 0 is toward the ship, then clockwise. socket: needs light, and opens the gate. Row 7 is the ring: light that leaves on the right comes in on the left of the next shore.
+   wants: the color a lamp waits for. answer: one number for every mover, in the order surveyHarbor() gives them; tests/harbors.test.mjs proves there is no other. */
+const HARBORS = [
+  { id: 'newyork', name: 'The liner', line: 'Four shores, four lamps, one ship', art: 'Travel poster', world: ['liner', 'blue', 'clear', 'marquee', 'gotham'], answer: [0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 3, 1, 1, 1, 0, 0, 1, 0, 0], sides: [
+    { name: 'The Battery', lamp: 'The lamp at the Battery', hint: 'Every shore lights the next one’s lamp. Swipe or use the arrows to go round the ship.',
+      wants: 0, light: [3, 9, 1], mirrors: [[-2, 7, 1], [4, 9, 1], [0, 9, 0], [0, 6, 1], [-2, 9, 0], [4, 6, 0], [0, 7, 1], [-2, 6, 1]], walls: [[-3, 8], [2, 5]], glass: [[4, 8, 1], [0, 8, 2]], gate: [5, 7] },
+    { name: 'Brooklyn', lamp: 'Brooklyn’s blue lamp', hint: 'Two of these mirrors ride on rails. Drag a car to another stop.',
+      wants: 2, light: [-2, 6, 1], mirrors: [[-3, 9, 0], [0, 6, 0], [1, 5, 0], [1, 6, 1], [0, 5, 0], [-3, 5, 1]], cars: [{ stops: [[-4, 7], [-3, 7], [-2, 7]], lean: 1, start: 0 }, { stops: [[0, 9], [1, 9], [2, 9]], lean: 0, start: 2 }], walls: [[-4, 8], [3, 9]] },
+    { name: 'Midtown', lamp: 'The lamp at Midtown', hint: 'The stage turns, and three mirrors turn with it.',
+      wants: 0, light: [-4, 9, 1], mirrors: [[3, 8, 0], [0, 6, 1], [1, 8, 0], [3, 9, 1], [-2, 6, 0], [-2, 5, 0]], table: { u: 2, v: 6, on: [[1, -1, 0], [1, 1, 1], [-1, -1, 1]], start: 1 }, walls: [[4, 5]], glass: [[2, 9, 1], [-1, 9, 2]] },
+    { name: 'Liberty Island', lamp: 'Liberty Island’s red lamp', hint: 'Green glass splits the light in two. The powerhouse needs some of it to raise the drawbridge.',
+      wants: 1, light: [-1, 9, 0], mirrors: [[0, 6, 0], [0, 8, 0], [4, 6, 0], [4, 8, 1], [1, 7, 1], [1, 6, 1]], splitters: [[1, 8, 1], [-1, 6, 1]], walls: [[1, 9], [0, 9]], socket: [1, 5] },
+  ], scenery: [ // name, shore, across, how far out, turn, size
+    ['midtown0', 2, 0, 16.2, Math.PI, 1.28], ['midtown1', 2, 13.2, 17.5, Math.PI, 1.15], ['midtown1', 2, -13.4, 18.2, Math.PI, 1.05],
+    ['yorkBridge', 1, 0, 13.6, 0, 3.0], ['brooklyn0', 1, 0, 19.5, Math.PI, 1.35], ['brooklyn0', 1, 16, 21, Math.PI, 1.2],
+    ['yorkLiberty', 3, -1.2, 14.4, Math.PI, 2.7], ['yorkSkyline', 3, -9, 27, Math.PI, 6], ['yorkSkyline', 3, 13, 29, Math.PI, 6],
+    ['isle35', 0, 5.4, 14.6, Math.PI, 1.15], ['yorkSkyline', 0, -10, 30, Math.PI, 6], ['yorkSkyline', 0, 16, 32, Math.PI, 6]] },
+];
+
 /* ---------- The harbour: behind the title, the chapters and the ending. ---------- */
 const VIEWS = { // where the camera stands: around, up, how far, what it looks at
   title: { yaw: .36, lift: .045, far: 21, at: [0, 4.0, 0] }, close: { yaw: -.30, lift: .10, far: 15, at: [0, 4.4, 0] },
@@ -6130,6 +6397,179 @@ const stage = {
     return view;
   },
 };
+
+/* ---------- A grand harbor in play: four shores round one ship, and a camera that travels from one to the next. ---------- */
+const HARBOR_SAVE = 'lighthouse-keeper-harbors', ease3 = k => easeInOut(clamp(k)), quarter = Math.PI / 2;
+const kept_ = () => { try { return JSON.parse(localStorage.getItem(HARBOR_SAVE)) || {}; } catch { return {}; } };
+const grand = {
+  board: null, level: null, state: [], face: 0, yaw: 0, out: 0, trip: null, rays: [], hover: -1, focus: -1, hint: -1, turns: 0, won: false, since: 0, ended: 0, drag: null,
+
+  begin(level, fresh) {
+    const board = this.board = surveyHarbor(level), w = worldOf(level), kept = !fresh && kept_()[level.id], good = kept && Array.isArray(kept.state) && kept.state.length === board.movers.length && kept.state.every((n, k) => Number.isInteger(n) && n >= 0 && n < board.movers[k].ways);
+    Object.assign(game, { level, mode: 'grand', helped: false, won: false, wins: null, whole: 0, losses: 0, asked: 0, rest: 0, clock: 0 }); stage.over = ''; stage.turns = 0; stage.hint = -1;
+    Object.assign(this, { level, state: good ? kept.state.slice() : board.start.slice(), turns: good ? kept.turns | 0 : 0, face: good ? kept.face & 3 : 0, won: false, since: 0, ended: 0, out: 0, trip: null, rays: [], hover: -1, focus: -1, hint: -1, drag: null, power: 0, bridge: 0, current: 0, lamps: [0, 0, 0, 0], litAt: [1e9, 1e9, 1e9, 1e9], sparkAt: 1e9, warm: new Map(), key: '', seenAll: !!good, told: new Set(good ? [0, 1, 2, 3] : []) });
+    this.yaw = this.face * quarter; this.spin = board.movers.map((m, k) => ({ a: this.angle(m, this.state[k]), from: 0, at: -9 })); this.things = [...board.cells].map(([k, p]) => { const [x, z] = k.split(',').map(Number); return { k, x, z, ...p }; }).filter(p => p.type !== 'hull');
+    const rocks = [], rafts = []; for (const p of this.things) if (p.type === 'table') { if (!p.a && !p.b) rocks.push([p.x, p.z, 1.62]); } else if (p.type !== 'rail') (['wall', 'light', 'relay', 'socket', 'lamp'].includes(p.type) ? rocks : rafts).push([p.x, p.z, p.type === 'relay' ? .55 : .40]); for (let x = -3; x <= 3; x += .5) rocks.push([x, 0, Math.abs(x) > 2 ? .45 : .72]);
+    world.scene = 'grand'; world.storm = 0; world.bits.length = 0; world.enter(w, 0); world.paintShore(rocks, rafts, 0, 0, 30); island.shored = false;
+    this.cable = this.wire(); this.beam = shineAll(board, this.state); this.follow(false, still.matches ? 0 : 3.1); this.intro = still.matches ? 0 : 3.6;
+    show('game'); $('game').classList.remove('home'); $('game').classList.add('grand'); $('shores').hidden = false; $('ask').hidden = false; $('levelChapter').textContent = PLACES[w.place].name; this.arrive(); this.count(); sound.full = null; sound.muffle(false); sound.play(w.tune);
+    if (this.intro) { $('game').classList.add('arriving'); later(this.intro * .8, () => $('game').classList.remove('arriving')); } toast(level.name, level.line); say(`${level.name}. ${level.line}`);
+  },
+  angle(m, n) { return m.kind === 'mirror' || m.kind === 'splitter' ? (n ^ (m.side & 1) ? -Math.PI / 4 : Math.PI / 4) : m.kind === 'table' ? -n * quarter : n; },
+  save() { try { const all = kept_(); if (this.won) delete all[this.level.id]; else all[this.level.id] = { state: this.state, turns: this.turns, face: this.face }; localStorage.setItem(HARBOR_SAVE, JSON.stringify(all)); } catch { /* play on without it */ } },
+  wire() { // the string of bulbs from the powerhouse to the drawbridge, so that anybody can see what hangs on what
+    const from = this.things.find(p => p.type === 'socket'), to = this.things.find(p => p.type === 'gate'); if (!from || !to) return []; const way = [[from.x + .55, from.z + .3], [-4.45, from.z + .9], [-4.45, 4.48], [4.5, 4.48], [4.62, 5.9]], out = []; let left = 0;
+    for (let k = 0; k < way.length - 1; k++) { const [a, b] = [way[k], way[k + 1]], long = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; left < long; left += .42) out.push([lerp(a[0], b[0], left / long), lerp(a[1], b[1], left / long)]); left -= long; } return out;
+  },
+
+  /* The light travels, exactly as on a chart */
+  follow(wasOpen, wait = 0) {
+    const now = world.now, keyOf = r => `${r.x0},${r.z0},${r.dir},${r.tint}`, old = new Map(this.rays.filter(r => !r.gone).map(r => [r.key, r])), fresh = [], longer = [], { beam, board } = this;
+    for (const r of beam.runs.filter((r, n, all) => n === all.findIndex(o => keyOf(o) === keyOf(r)))) {
+      const key = keyOf(r), long = Math.abs(r.x1 - r.x0) + Math.abs(r.z1 - r.z0), was = old.get(key);
+      if (was) { old.delete(key); if (was.long !== long || was.end !== r.end) { was.head = Math.min(was.head, long); was.wait = 0; longer.push(was); } Object.assign(was, { long, end: r.end, x1: r.x1, z1: r.z1, far: r.far }); } else fresh.push({ key, ...r, long, head: 0, strength: 1, gone: 0 });
+    }
+    for (const r of old.values()) r.gone = now + 1e-6; const first = Math.min(...fresh.map(r => r.far)); for (const r of fresh) { r.wait = wait + (still.matches ? 0 : (r.far - first) / SPEED); this.rays.push(r); }
+    const s = this.things.find(p => p.type === 'socket'); if (!beam.power) this.sparkAt = 1e9; else if (this.sparkAt > 1e8) this.sparkAt = now + this.soon(s.x, s.z);
+    if (beam.open && !wasOpen && !still.matches) { const g = this.things.find(p => p.type === 'gate'), hold = this.sparkAt - now + 1.5, shut = new Set(shineOnce(board, this.state, false).runs.map(keyOf)); for (const r of longer) { const d = this.along(r, g.x, g.z); if (d > 0 && d < r.long) r.wait = hold; } for (const r of fresh) if (!shut.has(r.key)) r.wait += hold; }
+    board.lamps.forEach((l, k) => { if (!beam.lit[k]) this.litAt[k] = 1e9; else if (this.litAt[k] > 1e8) { const [x, z] = outward(l.side, 0, PYLON); this.litAt[k] = now + this.soon(x, z); } });
+  },
+  along(r, x, z) { return Math.abs((x - r.x0) * DY[r.dir]) + Math.abs((z - r.z0) * DX[r.dir]) ? -1 : (x - r.x0) * DX[r.dir] + (z - r.z0) * DY[r.dir]; },
+  soon(x, z) { let s = 1e9; for (const r of this.rays) { if (r.gone) continue; const d = this.along(r, x, z); if (d > 0 && d <= r.long) s = Math.min(s, still.matches ? 0 : Math.max(0, r.wait || 0) + Math.max(0, d - r.head) / SPEED); } return s > 1e8 ? 0 : s; },
+
+  /* A move: a mirror or a stage turns, a car rolls to another stop */
+  move(id, to) {
+    if (this.won || game.paused || this.trip?.over) return; const m = this.board.movers[id], was = this.state[id], next = to ?? (was + 1) % m.ways; if (next === was) return; const [x, z] = this.where(m, next), s = this.spin[id], before = this.beam, now = world.now, pan = m.u ?? 0;
+    s.from = this.shown(id); s.at = now; s.a = m.kind === 'car' ? next : m.kind === 'table' ? s.a - quarter : s.a + quarter; this.state[id] = next; this.turns++; this.hint = -1;
+    this.beam = shineAll(this.board, this.state); this.follow(before.open); if (!still.matches && m.kind !== 'car') world.splash(x, z, m.kind === 'table' ? 1.2 : .45);
+    if (m.kind === 'car') { sound.hit('chain', { vol: .16, rate: 1.3, pan: pan / 5 }); sound.hit('clack', { vol: .22, rate: .8, pan: pan / 5, wait: .16 }); } else if (m.kind === 'table') { sound.hit('chain', { vol: .20, rate: .7 }); sound.turn(4, 0, true); } else sound.turn(m.v - 3, pan, false);
+    const lit = this.beam.lit.filter(Boolean).length, had = before.lit.filter(Boolean).length; this.beam.lit.forEach((on, k) => { if (on && !before.lit[k]) { sound.lit(k + 1, 0, Math.max(0, this.litAt[k] - now)); this.news(k); } }); this.beam.got.forEach((g, k) => { if (g && !this.beam.lit[k] && g !== before.got[k]) { sound.wrong(0, .1); this.tell(`${this.level.sides[k].lamp} waits for ${['plain', 'red', 'blue'][this.board.lamps[k].wants]} light.`, 5); } });
+    if (this.beam.open !== before.open) { const wait = this.beam.open ? Math.max(0, this.sparkAt - now) : 0; sound.gate(this.beam.open, 0, wait + .5); later(wait + .3, () => this.tell(this.beam.open ? 'The powerhouse is running, and the drawbridge at the Battery goes up.' : 'The powerhouse has stopped. The drawbridge at the Battery is down again.', 5)); }
+    this.count(); this.save(); this.label(id); if (this.beam.lit.every(Boolean)) this.win(); else if (lit < had) say(`${lit} of 4 lamps are lit`);
+  },
+  news(k) { later(Math.max(0, this.litAt[k] - world.now) + .2, () => { if (this.beam.lit[k] && !this.won) this.tell(`${this.level.sides[k].lamp} is lit. ${['One lamp', 'Two lamps', 'Three lamps', 'Four lamps'][this.beam.lit.filter(Boolean).length - 1]} of four.`, 5); }); },
+  where(m, n) { const [u, v] = m.kind === 'car' ? m.stops[n] : [m.u, m.v]; return outward(m.side, u, v); },
+  shown(id) { const s = this.spin[id], m = this.board.movers[id], long = m.kind === 'table' ? .62 : m.kind === 'car' ? .42 : .28, k = still.matches ? 1 : (world.now - s.at) / long; return k >= 1 || s.at < 0 ? s.a : lerp(s.from, s.a, k <= 0 ? 0 : m.kind === 'mirror' || m.kind === 'splitter' ? backOut(k) : easeInOut(k)); },
+
+  /* Travel */
+  go(face, out = 0) { // to a shore, or up to where the whole harbor can be seen
+    if (this.trip?.over) return; face = (face % 4 + 4) % 4; const to = face * quarter; let turn = ((to - this.yaw) % TAU + TAU) % TAU; if (turn > Math.PI + .01) turn -= TAU; if (face === this.face && out === this.goal() && !this.trip) return; const same = Math.abs(turn) < .01;
+    this.trip = { yaw: this.yaw, turn, out: this.out, to: out, at: world.now, long: still.matches ? .01 : same ? .9 : 1.15 + Math.abs(turn) * .34 }; this.face = face; this.hover = this.focus = -1; if (this.hint >= 0 && this.board.movers[this.hint].side !== face) this.hint = -1; sound.hit('swish', { vol: .2, rate: .7, wet: .3 }); this.arrive(); this.save(); if (out) this.seenAll = true;
+  },
+  goal() { return this.trip ? this.trip.to : Math.round(this.out); },
+  arrive() { // the words and buttons that belong to a shore
+    const out = this.goal(), side = this.level.sides[this.face]; $('levelName').textContent = out ? 'The whole harbor' : side.name; this.tell(''); $('toFar').setAttribute('aria-pressed', !!out);
+    for (const [id, step] of [['toLeft', -1], ['toRight', 1]]) $(id).setAttribute('aria-label', `Go to ${this.level.sides[(this.face + step + 4) % 4].name}`); $('board').innerHTML = out ? this.level.sides.map((s, k) => `<button type="button" data-shore="${k}" aria-label="Go to ${s.name}"></button>`).join('') : this.board.movers.filter(m => m.side === this.face).map(m => `<button type="button" data-i="${m.id}"></button>`).join(''); if (!out) for (const m of this.board.movers) if (m.side === this.face) this.label(m.id); this.compass(); say(out ? 'The whole harbor' : `${side.name}. ${side.hint}`);
+  },
+  label(id) { const m = this.board.movers[id], b = $('board').querySelector(`[data-i="${id}"]`), n = this.state[id]; if (b) b.setAttribute('aria-label', m.kind === 'car' ? `Mirror on rails, at stop ${n + 1} of ${m.ways}` : m.kind === 'table' ? `Revolving stage with three mirrors, turned ${n} quarter${n === 1 ? '' : 's'}` : `${m.kind === 'splitter' ? 'Green glass' : 'Mirror'}, column ${m.u + 5}, row ${m.v - 4}, leaning ${n ? 'left' : 'right'}`); },
+  compass() { this.level.sides.forEach((s, k) => { const e = $('far' + k); e.classList.toggle('lit', !!this.beam?.lit[k]); e.classList.toggle('here', k === this.face && !this.goal()); }); },
+  count() { const n = this.beam.lit.filter(Boolean).length; $('time').textContent = `${n} of 4`; $('time').className = ''; $('timeNote').textContent = 'lamps lit'; $('turns').textContent = this.turns ? plural(this.turns, 'turn') : ''; this.compass(); },
+  tell(text, hold = 0) { const out = this.goal(); $('hint').textContent = text || (out ? 'Tap a shore to go there.' : this.level.sides[this.face].hint); if (text && hold) { const mine = this.words = {}; later(hold, () => { if (this.words === mine && $('hint').textContent === text) this.tell(''); }); } if (text) say(text); },
+
+  help() { // the next thing to change on this shore, in the order the light will meet it; or where to go instead
+    if (this.won || game.paused || this.hint >= 0) return; const wait = Math.ceil(game.rest - world.now); if (wait > 0) { sound.stuck(0); return this.tell(`The old keeper is thinking. Ask again in ${plural(wait, 'second')}.`, 3); }
+    const { movers } = this.board, win = this.level.answer, wrong = m => win[m.id] !== this.state[m.id], order = [...shineAll(this.board, win).hit].map(id => movers[id]).filter(wrong), here = order.filter(m => m.side === this.face), m = here[0]; if (this.goal()) this.go(this.face);
+    if (!m) { const next = order[0]; return this.tell(next ? `Everything at ${this.level.sides[this.face].name} is right. Try ${this.level.sides[next.side].name}.` : 'Everything is right.', 6); }
+    this.hint = m.id; game.helped = true; game.rest = world.now + REST[Math.min(game.asked++, REST.length - 1)]; this.tell({ car: 'Roll the car under the arrow to the ring that glows.', table: `Turn the stage ${plural((win[m.id] - this.state[m.id] + 4) % 4, 'time')}.` }[m.kind] || 'Turn the mirror under the arrow.'); sound.sing('glass', ladder(sound.now().tones, 76, 95)[1], { vol: .8 });
+  },
+
+  win() {
+    this.won = game.won = true; this.hint = -1; this.save(); const wait = Math.max(...this.litAt) - world.now + .3;
+    later(wait, () => { stage.over = 'win'; this.ended = 1e-4; $('game').classList.add('home'); this.trip = { yaw: this.yaw, turn: ((-.62 - this.yaw) % TAU + TAU * 1.5) % TAU - Math.PI, out: this.out, to: 2, at: world.now, long: still.matches ? .01 : 4.6, over: true }; sound.win(true); for (const [k, r] of [[1.1, .8], [2.6, .8], [4.4, .72]]) sound.hit('foghorn', { vol: .34, rate: r, wet: .7, wait: k }); });
+    for (let k = 0; k < 16; k++) later(wait + 2.2 + k * .42, () => { const a = Math.random() * TAU; rocket(Math.cos(a) * (3 + Math.random() * 4), Math.sin(a) * (2 + Math.random() * 4)); });
+    $('earned').innerHTML = ''; card('The liner is home', `Four shores, one ship, ${plural(this.turns, 'turn')}${game.helped ? ', and a word from the old keeper' : ''}.`, ['Look around', () => { $('card').hidden = true; $('game').inert = false; $('game').classList.remove('home'); this.trip = null; stage.over = ''; this.go(this.face); }], ['Play it again', () => through(() => this.begin(this.level, true), () => worldOf(this.level))], ['All ports', () => through(toPorts)], wait + 7.4);
+  },
+
+  step(dt) {
+    this.since += dt; if (this.ended) this.ended += dt; world.wave = .055; world.chop = .26; this.power = damp(this.power, 1, 5, dt);
+    for (const r of this.rays) { if (r.gone) r.strength -= dt * 9; else if ((r.wait -= dt) <= 0) r.head = still.matches ? r.long : Math.min(r.long, r.head + SPEED * dt); } this.rays = this.rays.filter(r => r.strength > 0);
+    const hot = new Map(); for (const r of this.rays) if (!r.gone && r.head > 0) { hot.set(r.x0 + ',' + r.z0, r.tint); if (r.head >= r.long) hot.set(r.x1 + ',' + r.z1, r.tint); }
+    for (const p of this.things) { const on = hot.has(p.k); this.warm.set(p.k, still.matches ? +on : damp(this.warm.get(p.k) || 0, +on, on ? 16 : 9, dt)); } this.tints = hot;
+    const run = world.now >= this.sparkAt; this.current = still.matches ? +run : clamp(this.current + (run ? dt / 1.1 : -dt / .5)); this.bridge = still.matches ? +run : damp(this.bridge, +(this.current >= 1), 5.5, dt); this.lamps = this.lamps.map((v, k) => (still.matches ? +(world.now >= this.litAt[k]) : damp(v, +(world.now >= this.litAt[k]), 7, dt)));
+    if (this.trip) { const t = this.trip, k = clamp((world.now - t.at) / t.long), e = ease3(k); this.yaw = t.yaw + t.turn * e; this.out = lerp(t.out, t.to, e); this.hump = Math.sin(Math.PI * k) * Math.min(1, Math.abs(t.turn) / quarter); if (k >= 1) { this.hump = 0; if (!t.over) { this.yaw = this.face * quarter; this.trip = null; } } } else this.hump = 0;
+    if (this.ended > 5 && !still.matches && this.trip?.over) this.yaw += dt * .045; // afterwards the camera goes round the ship, slowly
+  },
+
+  /* Where the camera stands: poses that keep a shore, the whole harbor or the lit ship inside the free part of the page */
+  poses(W, H) {
+    const r = $('deck').getBoundingClientRect(), box = { x: Math.max(0, r.left) + 6, y: Math.max(0, r.top) + 4 }; box.w = Math.max(80, Math.min(W, r.right) - box.x - 6); box.h = Math.max(80, Math.min(H, r.bottom) - box.y - 4); const key = [W, H, box.x, box.y, box.w, box.h].map(Math.round).join(); if (key === this.key) return; this.key = key;
+    const tall = box.w / box.h < 1; if (!tall) { box.x = W * .205; box.w = W * .725; } const fit = (o, pts, share, low) => { let lo = 5, hi = 200, best = null; for (let n = 0; n < 24; n++) { const far = (lo + hi) / 2, at = [0, o.up, o.R], eye = [0, o.up + Math.sin(o.pitch) * far, o.R + Math.cos(o.pitch) * far], VP = M4.mul(M4.persp(o.fov, W / H, .5, 400), M4.look(eye, at)), q = pts.map(p => M4.point(VP, ...p)), l = Math.min(...q.map(p => p[0])), g = Math.max(...q.map(p => p[0])), b = Math.min(...q.map(p => p[1])), u = Math.max(...q.map(p => p[1])); if ((g - l) / 2 * W <= box.w && (u - b) / 2 * H <= box.h * share) { hi = far; const foot = 1 - (box.y + box.h) / H * 2, head = 1 - box.y / H * 2, spare = (head - foot) - (u - b); best = { ...o, far, sx: (box.x + box.w / 2) / W * 2 - 1 - (l + g) / 2, sy: foot + spare * low - b }; } else lo = far; } return best; };
+    const X = 4.62, near = [[-X, 0, 9.62], [X, 0, 9.62], [-X, 0, 4.6], [X, 0, 4.6], [-X + .3, 1.1, 5], [X - .3, 1.1, 5]], all = []; for (const a of [-1, 1]) for (const b of [-1, 1]) all.push([a * 9.6, 0, b * 9.6], [a * 9.6, 1, b * 9.6]);
+    this.side = fit({ R: 6.4, up: .3, pitch: tall ? .82 : .68, fov: tall ? .94 : .62 }, near, tall ? .62 : H < 541 ? .74 : .66, tall ? .05 : .02); this.over = fit({ R: 0, up: 0, pitch: tall ? 1.08 : .98, fov: tall ? .72 : .56 }, all, .96, .5);
+    const ship = [[-4.2, 0, 1], [4.2, 0, 1], [-4.2, 3, -1], [4.2, 3, -1], [0, 4.4, 0]], free = tall ? { x: 0, y: 0, w: W, h: Math.max(180, H - 400) } : { x: 0, y: 0, w: W >= 640 ? W * .64 : W, h: H }, was = { ...box }; Object.assign(box, free); this.home = fit({ R: 0, up: 1.0, pitch: .20, fov: tall ? .88 : .70 }, ship, .74, tall ? .22 : .30); Object.assign(box, was);
+  },
+  camera(W, H) {
+    this.poses(W, H); const o = this.out, a = o <= 1 ? this.side : this.over, b = o <= 1 ? this.over : this.home, k = o <= 1 ? o : o - 1, p = Object.fromEntries(['R', 'up', 'pitch', 'far', 'fov', 'sx', 'sy'].map(n => [n, lerp(a[n], b[n], k)])), calm = still.matches, h = calm ? 0 : this.hump || 0; let { yaw } = this;
+    p.far *= 1 + .16 * h; p.pitch -= .24 * h * (1 - clamp(o)); p.up += .5 * h; const come = this.intro ? ease3((this.since - .5) / (this.intro - .5)) : 1; if (come < 1) { const n = this.home; for (const q in p) p[q] = lerp({ ...n, pitch: .13, far: n.far * 1.15, sx: 0, sy: -.15, up: 1.3 }[q], p[q], come); yaw -= (1 - come) * 1.05; }
+    if (!calm) yaw += world.lean[0] * .018 + Math.sin(world.t * .11) * .006; this.turned = yaw; const at = [Math.sin(yaw) * p.R, p.up, Math.cos(yaw) * p.R]; Object.assign(world.cam, { at, eye: [at[0] + Math.sin(yaw) * Math.cos(p.pitch) * p.far, at[1] + Math.sin(p.pitch) * p.far, at[2] + Math.cos(yaw) * Math.cos(p.pitch) * p.far], fov: p.fov, sx: p.sx, sy: p.sy }); this.low = 1 - smooth(.2, .5, p.pitch);
+  },
+
+  draw(W, H) {
+    this.camera(W, H); const t = world.t, now = world.now, yaw = this.turned, { movers } = this.board, SHORE = ['shore0', 'shore1', 'shore2', 'shore3'], picked = this.hover >= 0 ? this.hover : this.focus, bob = (x, z) => world.height(x, z) * .5;
+    const mirror = (id, x, y, z, a, hot, tint, type) => { const s = this.spin[id], turning = clamp(1 - Math.abs((now - s.at) / .3 - .5) * 2), pick = picked === id ? 1 : 0; gfx.put(type === 'splitter' ? 'harborSplit' : 'harborMirror', x, y + turning * .03, z, { yaw: a, hit: hot * .32, pick, seed: hash(id) }); if (type === 'splitter') { gfx.put('pane', x, y + turning * .03 - .01, z, { yaw: a, glow: .22 + hot * 1.3, size: 1 }); gfx.pool(x, z, x, z, [.05 * hot + .01, .5 * hot + .05, .42 * hot + .04], .5); } if (hot > .02) { const c = type === 'splitter' ? [.55, 1, .72] : TINT[tint || 0]; gfx.spark(x, BEAM, z, .46 + .03 * Math.sin(t * 11 + id), c, 1.6 * hot, 1, .4 + a * .15); gfx.spark(x, BEAM, z, .8, c, .5 * hot); } };
+    for (const p of this.things) {
+      const { x, z, side } = p, hot = this.warm.get(p.k) || 0, tint = this.tints?.get(p.k) || 0, y = bob(x, z);
+      if (p.type === 'mirror' || p.type === 'splitter') { gfx.put(SHORE[side], x, y, z, { yaw: side * quarter, pick: picked === p.m ? 1 : 0 }); mirror(p.m, x, y, z, this.shown(p.m), hot, tint, p.type); this.marks(p.m, x, z, 0); }
+      else if (p.type === 'wall') gfx.put('wall' + side, x, 0, z, { yaw: side * quarter + (hash(x * 3 + z) - .5) * (side === 2 ? 0 : .8), size: .98 });
+      else if (p.type === 'light') { const d = this.board.lights[side].dir; gfx.put('harborLight', x, 0, z, { yaw: quarter * (1 - d), glow: this.power }); gfx.spark(x + DX[d] * .3, BEAM, z + DY[d] * .3, .8, [1, .84, .5], .7 * this.power); gfx.pool(x, z, x + DX[d] * .4, z + DY[d] * .4, [.50 * this.power, .37 * this.power, .16 * this.power], .60); }
+      else if (p.type === 'relay') { const a = p.lean ? -Math.PI / 4 : Math.PI / 4; gfx.put('harborCorner', x, 0, z); gfx.put('harborMirror', x, .10, z, { yaw: a, hit: hot * .32, size: 1.12, tall: .90 }); if (hot > .02) { gfx.spark(x, BEAM, z, .5, TINT[tint], 1.5 * hot, 1, .4); gfx.spark(x, BEAM, z, .9, TINT[tint], .5 * hot); } gfx.pool(x, z, x, z, [.30, .22, .09], .7); }
+      else if (p.type === 'glass') { gfx.put('harborGel', x, y, z, { yaw: hash(x) }); gfx.put(p.tint === 1 ? 'harborRed' : 'harborBlue', x, y, z, { glow: .75 + hot * .9 }); gfx.pool(x, z, x, z, TINT[p.tint].map(v => v * (.14 + .75 * hot)), .55); if (hot > .01) gfx.spark(x, BEAM, z, 1.0, TINT[p.tint], .75 * hot); }
+      else if (p.type === 'socket') { const c = this.current; gfx.put('harborPower', x, 0, z, { yaw: side * quarter, glow: .5 + c }); gfx.put('harborRotor', x, 0, z, { yaw: side * quarter + (still.matches ? 0 : (this.whirl = (this.whirl || 0) + c * .22)), glow: .15 + 1.6 * Math.max(c, hot) }); gfx.pool(x, z, x, z, [.8 * c + .12, .5 * c + .08, .2 * c + .03], .7); if (c > .02) { gfx.spark(x, BEAM, z, 1.0, [1, .7, .35], .9 * c); if (!still.matches) for (const s of [-1, 1]) smoke(t + s, [x + Math.cos(side * quarter) * .27 * s - Math.sin(side * quarter) * .27, 1.30, z - Math.sin(side * quarter) * .27 * s - Math.cos(side * quarter) * .27], 3, .13 * c, .9, 'fjordSmoke:#fff0d0', .34); } }
+      else if (p.type === 'gate') { const b = this.bridge * 1.22; gfx.put('harborTowers', x, 0, z); for (const s of [-1, 1]) gfx.put('harborLeaf', x, .60, z + s * .585, { yaw: s * quarter, pitch: b }); gfx.pool(x, z, x, z, [.34, .22, .08], .7); }
+      else if (p.type === 'lamp') { const on = this.lamps[side], wants = TINT[p.wants], d = (2 + side) % 4, far = [DX[d], DY[d]]; gfx.put('harborPylon', x, 0, z, { yaw: quarter * (1 - d) }); gfx.put(['harborLens:#ffd98a', 'harborLens:#ff3a2a', 'harborLens:#2f78ff'][p.wants], x, 0, z, { yaw: quarter * (1 - d), glow: .30 + 1.5 * on + (on < .1 && !still.matches ? .10 * Math.sin(t * 2.2 + side) : 0) }); gfx.pool(x, z, x + far[0] * .5, z + far[1] * .5, wants.map(v => Math.min(1, v * (.22 + .7 * on))), .8); gfx.spark(x + far[0] * .25, BEAM, z + far[1] * .25, .9, wants, .25 + 1.0 * on); if (on > .02) this.toShip(side, x, z, on); }
+      else if (p.type === 'rail' && !p.n) this.rails(p.m, mirror); else if (p.type === 'table' && !p.a && !p.b) this.turntable(p.m, x, z, mirror);
+    }
+    this.cable.forEach(([x, z], k) => { const on = clamp((this.current * (this.cable.length + 4) - k) / 3), f = world.height(x, z); gfx.put('harborBulb', x, f, z, { glow: .10 + .95 * on }); if (on > .02) { gfx.spark(x, f + .07, z, .22, [1, .80, .42], .8 * on); gfx.pool(x, z, x, z, [.5 * on, .36 * on, .15 * on], .24); } });
+    this.ship(t, now); this.place(t, yaw); this.drawRays();
+    const cx = Math.sin(yaw) * this.near(4.4), cz = Math.cos(yaw) * this.near(4.4), span = lerp(8.6, 13.5, clamp(this.out)); return { map: { x: 0, z: 0, size: 30 }, shade: { x: cx, z: cz, size: span }, turn: yaw, disc: null, hazeFrom: 40, wobble: .14, near: 2, lamp: .85, chart: [this.goal() ? 0 : 1, 0], grid: .5, distant: DISTANT };
+  },
+  unit(H) { return H / (2 * Math.tan(world.cam.fov / 2) * Math.hypot(...vec.sub(world.cam.eye, world.cam.at))); }, // how large one square is on the page: styles draw their lines to that measure
+  near(r) { return r * (1 - clamp(this.out)); },
+  toShip(side, x, z, on) { // from a lamp that is lit to the ship, and after the last one up into the sky
+    const [ax, , az] = [Math.sin(side * quarter), 0, Math.cos(side * quarter)], to = [[.7, 1.9, .2], [2.9, 1.5, 0], [-.2, 1.9, -.2], [-2.6, 1.5, 0]][side], from = [x - ax * .1, 1.47, z - az * .1], sky = this.ended ? ease3((this.ended - .8) / 2.2) : 0; gfx.beam(from, mixAll(from, to, clamp(on * 1.3)), [1, .80, .42], 1.1 * on, { width: .11, spread: .34, white: .25 }); gfx.spark(...from, .75, [1, .86, .55], 1.1 * on);
+    if (sky > .01) for (const s of [-1, 1]) { const swing = still.matches ? .3 : .30 + .22 * Math.sin(world.t * .5 + side * 1.7 + s), up = 15 * sky, dir = [ax * .35 + az * s * swing, 1, az * .35 - ax * s * swing]; gfx.beam(from, from.map((v, k) => v + dir[k] * up), [1, .84, .46], 1.7 * sky, { width: .13, spread: 1.0, fade: 1, white: .2 }); }
+  },
+  rails(id, mirror) {
+    const m = this.board.movers[id], at = m.stops.map(([u, v]) => outward(m.side, u, v)), [dx, dz] = [at[1][0] - at[0][0], at[1][1] - at[0][1]], yaw = Math.atan2(-dz, dx), n = this.shown(id), k = clamp(n, 0, at.length - 1), x = at[0][0] + dx * k, z = at[0][1] + dz * k, here = `${at[this.state[id]]}`, rolled = this.drag?.id === id ? 1 : 0, hot = Math.abs(n - this.state[id]) < .06 ? this.warm.get(here) || 0 : 0, goal = this.hint === id ? this.level.answer[id] : -1;
+    at.forEach(([X, Z], q) => { gfx.put('harborTrack', X, 0, Z, { yaw }); const want = goal === q || rolled; gfx.put('harborStop', X, 0, Z, { size: want ? 1.6 + .2 * Math.sin(world.now * 5) : 1.3 }); if (goal === q) gfx.put('halo', X, .16, Z, { size: .9, glow: 1.8 }); }); gfx.put('harborBuffer', ...[at[at.length - 1][0], 0, at[at.length - 1][1]], { yaw }); gfx.put('harborBuffer', ...[at[0][0], 0, at[0][1]], { yaw: yaw + Math.PI });
+    gfx.put('harborCar', x, 0, z, { yaw, pick: this.hover === id || this.focus === id ? 1 : 0 }); mirror(id, x, .09, z, m.lean ^ (m.side & 1) ? -Math.PI / 4 : Math.PI / 4, hot, this.tints?.get(here), 'mirror'); this.marks(id, x, z, .1);
+  },
+  turntable(id, x, z, mirror) {
+    const m = this.board.movers[id], a = this.shown(id), base = m.side * quarter, c = Math.cos(a), s = Math.sin(a), still_ = Math.abs(a - this.spin[id].a) < .02; gfx.put('harborTable', x, 0, z, {}); gfx.put('harborDisc', x, 0, z, { yaw: base + a, pick: this.hover === id || this.focus === id ? .6 : 0 }); gfx.pool(x, z, x, z, [.36, .27, .12], 1.7); gfx.spark(x, 1.03, z, .8, [1, .82, .5], .6);
+    for (const [u0, v0, lean] of m.on) { const u = u0 * c + v0 * s, v = -u0 * s + v0 * c, [X, Z] = outward(m.side, u, v), cell = `${x + Math.round(X)},${z + Math.round(Z)}`, hot = still_ ? this.warm.get(cell) || 0 : 0; gfx.put('harborPlinth', x + X, 0, z + Z); mirror(id, x + X, .06, z + Z, (lean ? -Math.PI / 4 : Math.PI / 4) + base + a, hot, this.tints?.get(cell), 'mirror'); } this.marks(id, x, z, .5);
+  },
+  marks(id, x, z, up) { const now = world.now; if (this.hint === id) { const b = .5 + .5 * Math.sin(now * 5); gfx.put('halo', x, .12, z, { size: 1.05 + .25 * b, glow: 2.6 - b * 1.4 }); gfx.put('arrow', x, 1.12 + up + .22 * b, z, { yaw: now, glow: 1 }); } else if ((this.hover === id || this.focus === id) && !this.won) gfx.put('halo', x, .12, z, { size: this.board.movers[id].kind === 'table' ? 3.6 : 1.04 + .03 * Math.sin(now * 5), glow: .9 }); },
+  ship(t, now) {
+    const go = this.ended && !still.matches ? this.ended : 0, sway = Math.sin(t * .5) * .008, y = Math.sin(t * .7) * .012, o = { yaw: 0, roll: sway }; gfx.put('liner35', 0, y, 0, o); const lit = this.lamps.reduce((a, b) => a + b, 0) / 4; [0, 1, 2, 3].forEach(k => gfx.put('liner35_' + k, 0, y, 0, { ...o, glow: .02 + this.lamps[k] * (1 + .12 * Math.sin(now * 3 + k)) }));
+    for (let k = 0; k < 4; k++) if (this.lamps[k] > .02) { const l = this.lamps[k]; if (k & 1) gfx.pool((k === 1 ? 2.6 : -2.6), 0, (k === 1 ? 3.4 : -3.4), 0, [.7 * l, .5 * l, .22 * l], .9); else gfx.pool(-2.4, k ? -.85 : .85, 2.4, k ? -.85 : .85, [.8 * l, .56 * l, .24 * l], .7); }
+    [[.50, 2.52], [-.44, 2.46], [-1.30, 2.32]].forEach(([x, h], k) => { if (lit > .2) smoke(t * (1 + .1 * k) + k, [x, h, 0], 7, .24 * lit, 1.7 + Math.min(1, go * .12), 'fjordSmoke:#fff0d0', .34); if (lit > .05) gfx.spark(x + .12, 2.0, 0, 1.0, [1, .45, .25], .5 * lit); });
+  },
+  place(t, yaw) { // towers rise behind the ship as you come round, like scenery on a stage, and sink before they are in the way
+    const T = still.matches ? 14 : t; for (const [name, side, x, y, a, size] of this.level.scenery) { const [X, Z] = outward(side, x, y), k = smooth(.80, .40, Math.cos(yaw - Math.atan2(X, Z))); if (k < .02) continue; gfx.put(name, X, 0, Z, { yaw: a + side * quarter, size, tall: k, glow: 1 }); if (name === 'yorkLiberty') gfx.pool(X, Z, X, Z, [.5, .38, .14], 1.6); else if (SCENE_GLOW[name]) { const [w, d] = SCENE_GLOW[name], [p, q] = [outward(side, x - w * size, y - d * size), outward(side, x + w * size, y - d * size)]; gfx.pool(...p, ...q, [.55 * k, .38 * k, .16 * k], 1.1); } }
+    [['yorkTug', 11.3, .030, 0, 1.25], ['yorkFerry', 12.0, -.024, 2.2, 1.5], ['yorkTug', 11.7, .026, 3.9, 1.15]].forEach(([name, r, v, at, size]) => { const a = at + T * v, x = Math.sin(a) * r, z = Math.cos(a) * r, hide = Math.cos(yaw - a) > .86 && this.out < .5 ? 0 : 1; if (!hide) return; const way = a + (v > 0 ? 0 : Math.PI), f = world.afloat(x, z, way, .3); gfx.put(name, x, f.y, z, { yaw: way, pitch: f.pitch, roll: f.roll, size }); gfx.pool(x, z, x, z, [.5, .36, .14], .6); });
+    const air = T * .02 + 2.4, up = this.out <= 1 ? 1 - smooth(.1, .5, this.out) : smooth(1.4, 1.9, this.out); if (up > .03) gfx.put('yorkAirship', Math.sin(air) * 15, 8.2 + Math.sin(T * .15) * .15, Math.cos(air) * 15, { yaw: air, size: 1.5 * up }); // an airship on its rounds, and three biplanes in formation
+    const low = this.ended ? ease3(this.ended / 4) : 0; for (let k = 0; k < 3; k++) { const a = T * .15 + low * 2.2 + [0, -.05, .05][k] - (k ? .08 : 0), r = lerp(13.2, 7.6, low) + [0, 1.1, -1.1][k], y = lerp(5.4, 4.6, low) + Math.sin(T * .7 + k) * .10, seen = lerp(smooth(.45, .10, Math.cos(yaw - a)), 1, clamp(Math.max(this.out, low))); if (seen < .03) continue; // they pass behind the ship, never in front of the shore you are working on
+      gfx.put('harborPlane', Math.sin(a) * r, y, Math.cos(a) * r, { yaw: a, roll: -.30 - .2 * low, size: 1.25 * seen }); gfx.spark(Math.sin(a - .06) * r, y, Math.cos(a - .06) * r, .25, [1, .5, .3], .7 * seen); }
+  },
+  drawRays() {
+    const now = world.now, CUT = { wall: .30, gate: .20, socket: .12, light: .42, lamp: .22, hull: 0 };
+    for (const r of this.rays) {
+      if (r.head <= 0) continue; const dx = DX[r.dir], dz = DY[r.dir], from = this.board.cells.get(r.x0 + ',' + r.z0)?.type === 'light' ? .26 : 0, whole = r.head >= r.long, tint = TINT[r.tint], k = r.strength * this.power, hull = r.end === 'hull' && dz ? linerSide(clamp(r.x1 / LINER.long + .5), BEAM)[1] : r.end === 'hull' ? -.36 : 0, cut = r.end === 'hull' ? hull : r.end === 'wall' && this.board.cells.get(r.x1 + ',' + r.z1)?.type === 'table' ? .28 : CUT[r.end] || 0, edge = whole && r.end === 'edge', long = r.head - (whole ? cut : 0); if (long <= from) continue;
+      const a = [r.x0 + dx * from, BEAM, r.z0 + dz * from], b = [r.x0 + dx * long, BEAM, r.z0 + dz * long]; gfx.beam(a, b, tint, 1.05 * k * (r.tint ? 1.4 : 1), { width: .17, fade: edge ? 1 : 0, white: r.tint ? .22 : .30, along: r.far + from, seed: r.x0 * .37 + r.z0 * .71 }); gfx.pool(a[0], a[2], b[0], b[2], tint.map(v => Math.min(1, v * .42) * k), .46);
+      if (whole && ['wall', 'gate', 'hull', 'socket', 'lamp'].includes(r.end) && !r.gone) { gfx.spark(b[0], BEAM, b[2], .46 + .05 * Math.sin(now * 13 + r.x1), tint, .9 * k); if (r.end !== 'lamp' && Math.random() < .12 && !still.matches) world.bit({ x: b[0], y: BEAM, z: b[2], vx: -dx * .6 + (Math.random() - .5), vz: -dz * .6 + (Math.random() - .5), vy: .5 + Math.random() * .6, fall: 1.8, life: .5, size: .045, colour: tint, strength: 1.6, kind: 1 }); } if (!whole) gfx.spark(b[0], BEAM, b[2], .55, tint, 1.6 * k);
+    }
+  },
+
+  /* What is under a finger: a mover, and for a car also the stop */
+  under(X, Y) {
+    if (!gfx.VP) return null; if (this.goal()) { let best = null, least = 1e9; for (let k = 0; k < 4; k++) { const [x, z] = outward(k, 0, 6.5), q = gfx.project(x, 0, z), d = Math.hypot(q[0] - X, q[1] - Y); if (d < least) { least = d; best = { shore: k }; } } return best; }
+    let best = null, least = 1; for (const m of this.board.movers) { if (m.side !== this.face) continue; const spots = m.kind === 'car' ? m.stops.map(([u, v], n) => [u, v, n]) : m.kind === 'table' ? Array.from({ length: 9 }, (_, k) => [m.u + k % 3 - 1, m.v + (k / 3 | 0) - 1, 0]) : [[m.u, m.v, 0]]; for (const [u, v, stop] of spots) { const [x, z] = outward(m.side, u, v), q = gfx.project(x, .42, z), [rx, rz] = outward(m.side, u + 1, v), e = gfx.project(rx, .42, rz), size = Math.hypot(e[0] - q[0], e[1] - q[1]), d = Math.hypot((q[0] - X) / size, (q[1] - Y) / size * 1.15) / (m.kind === 'table' ? .85 : .74); if (d < least) { least = d; best = { id: m.id, stop }; } } } return best;
+  },
+  tap(hit) { if (!hit) return; if (hit.shore !== undefined) return this.go(hit.shore); const m = this.board.movers[hit.id]; if (m.kind !== 'car') return this.move(hit.id); this.move(hit.id, hit.stop === this.state[hit.id] ? (this.state[hit.id] + 1) % m.ways : hit.stop); },
+  pin() { for (const b of $('board').children) { const m = b.dataset.shore ? null : this.board.movers[+b.dataset.i], [x, z] = m ? this.where(m, this.state[m.id]) : outward(+b.dataset.shore, 0, 7), p = gfx.project(x, .35, z); b.style.left = p[0].toFixed(1) + 'px'; b.style.top = p[1].toFixed(1) + 'px'; } },
+};
+const DISTANT = new Set(['midtown0', 'midtown1', 'brooklyn0', 'isle35', 'yorkBridge', 'yorkSkyline', 'yorkLiberty', 'yorkAirship', 'harborBulb', 'harborStop']);
+const SCENE_GLOW = { midtown0: [5, 2.8], midtown1: [3.6, 2.1], brooklyn0: [5, 1.8], isle35: [1, 2.2], yorkBridge: [2.6, 0] };
 
 /* ---------- Instruments. Every sound is worked out here, sample by sample, while the game loads. ---------- */
 const RATE = 32000, pitch = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -6991,18 +7431,19 @@ function turnTo(c) {
 /* ---------- A level ---------- */
 const capital = text => text[0].toUpperCase() + text.slice(1);
 const wordsFor = w => capital([SKIES[w.sky].name, WEATHERS[w.weather].name].filter(n => n && n !== 'clear').join(', '));
-const whenOf = (level, mode) => (mode === 'story' ? `${CHAPTERS[level.chapter].name}, ${level.n + 1}` : mode === 'port' ? PLACES[worldOf(level).place].name : mode === 'daily' ? 'Tonight’s storm' : 'The long watch'); // the line above the name of a level
+const whenOf = (level, mode) => (mode === 'story' ? `${CHAPTERS[level.chapter].name}, ${level.n + 1}` : mode === 'port' || mode === 'grand' ? PLACES[worldOf(level).place].name : mode === 'daily' ? 'Tonight’s storm' : 'The long watch'); // the line above the name of a level
 
 /* ---------- Ports of the world ---------- */
 const portStars = {}; // what was earned in the ports since the page was opened. It does not count towards the chapters
 function openPorts() {
-  $('portList').innerHTML = PORTS.map(port => { const [where, when] = PLACES[port.world[0]].name.split(', '); return `<button type="button" data-id="${port.id}">${where}<small>${when[0].toUpperCase() + when.slice(1)}, ${port.art.toLowerCase()}</small></button>`; }).join('');
+  $('portList').innerHTML = HARBORS.map(h => `<button type="button" class="grand" data-id="${h.id}">${PLACES[h.world[0]].name}: ${h.name.toLowerCase()}<small>${h.line}</small></button>`).join('') + PORTS.map(port => { const [where, when] = PLACES[port.world[0]].name.split(', '); return `<button type="button" data-id="${port.id}">${where}<small>${when[0].toUpperCase() + when.slice(1)}, ${port.art.toLowerCase()}</small></button>`; }).join('');
   $('ports').hidden = false; $('title').inert = true; $('settings').hidden = true; $('portList').firstChild.focus({ preventScroll: true }); sound.page();
 }
 function closePorts() { $('ports').hidden = true; $('title').inert = false; $('settings').hidden = false; if (byKey) $('toPorts').focus(); }
 const toPorts = () => { toTitle(); openPorts(); };
 
 function begin(level, mode = 'story', kept) {
+  if (mode === 'grand') return grand.begin(level); $('shores').hidden = true; $('game').classList.remove('grand');
   const again = game.level === level, w = worldOf(level); if (!again) Object.assign(game, { losses: 0, asked: 0, rest: 0 }); prepare(w); // starting the same level again doesn't make the old keeper think faster
   Object.assign(game, { level, mode, helped: !!kept?.helped, won: false, wins: null, next: 3, whole: mode === 'watch' ? WATCH : level.seconds }); if (mode !== 'watch') game.clock = kept?.clock ?? level.seconds;
   stage.load(level, w, kept, kept ? .01 : again ? 1.2 : mode === 'watch' ? 2.2 : 3); stage.timed = timed(); stage.left = game.whole ? clamp(game.clock / game.whole) : 1; game.lamps = Math.ceil(stage.left * stage.posts); camera.key = '';
@@ -7080,6 +7521,7 @@ function rocket(x, z) { // a flare from a boat that made it
 /* Help: one mirror on the shortest way from here. After that the old keeper needs a while, and longer every time, so asking is never the quick way through. */
 const REST = [30, 45, 60];
 function hint() {
+  if (world.scene === 'grand') return grand.help();
   if (game.won || stage.over || game.paused || stage.hint >= 0) return; const { board, leans, beam } = stage, wait = Math.ceil(game.rest - world.now);
   if (wait > 0) { const text = `The old keeper is thinking. Ask again in ${plural(wait, 'second')}.`; tell(text); say(text); return sound.stuck(0); }
   game.wins ??= solve(game.level).wins; const here = comboOf(board, leans), best = game.wins.reduce((a, b) => (apart(board, here, b) < apart(board, here, a) ? b : a)), isLamp = i => board.cells[i].type === 'light';
@@ -7120,7 +7562,7 @@ function toEnd() {
 /* ---------- Pause and settings ---------- */
 function openSheet() {
   if (game.screen === 'game' && (game.won || stage.over)) return; const playing = game.screen === 'game';
-  game.paused = playing; sound.muffle(true); $('sheetTitle').textContent = playing ? 'Paused' : 'Settings'; $('resume').textContent = playing ? 'Keep going' : 'Done'; $('sheetRestart').hidden = !playing || game.mode === 'watch'; $('leave').hidden = !playing; for (const e of document.querySelectorAll('.order')) e.hidden = playing; $('leave').textContent = game.mode === 'story' ? 'Back to the chapters' : game.mode === 'port' ? 'Back to the ports' : 'Back to the title';
+  game.paused = playing; sound.muffle(true); $('sheetTitle').textContent = playing ? 'Paused' : 'Settings'; $('resume').textContent = playing ? 'Keep going' : 'Done'; $('sheetRestart').hidden = !playing || game.mode === 'watch'; $('leave').hidden = !playing; for (const e of document.querySelectorAll('.order')) e.hidden = playing; $('leave').textContent = game.mode === 'story' ? 'Back to the chapters' : game.mode === 'port' || game.mode === 'grand' ? 'Back to the ports' : 'Back to the title';
   dress(); $('sheet').hidden = false; $(game.screen).inert = true; $('settings').hidden = true; $('resume').focus({ preventScroll: true }); sound.page();
 }
 function closeSheet() { if ($('sheet').hidden) return; $('sheet').hidden = true; $(game.screen).inert = false; $('settings').hidden = game.screen === 'game'; game.paused = false; sound.muffle(false); if (byKey) (game.screen === 'game' ? $('pause') : $('settings')).focus(); }
@@ -7181,22 +7623,22 @@ const pointer = { x: 0, y: 0 };
 let last = 0;
 function step(dt) {
   const slow = still.matches ? .15 : 1; world.t += dt * slow; world.lean = world.lean.map((v, i) => damp(v, [pointer.x, pointer.y][i], 2.5, dt)); sound.weather(world.scene === 'board' ? world.storm : 0, dt);
-  if (game.paused) return; if (stage.rush && world.scene === 'board' && stage.since < stage.intro) dt *= 3.5;
+  if (game.paused) return; if (stage.rush && world.scene === 'board' && stage.since < stage.intro || grand.rush && world.scene === 'grand' && grand.since < grand.intro) dt *= 3.5;
   world.now += dt; world.flash = Math.max(0, world.flash - dt * 3); world.shake = Math.max(0, world.shake - dt * 2.4); world.step(dt); world.stepBits(dt);
   for (const s of soon.slice()) if ((s.seconds -= dt) <= 0) { soon.splice(soon.indexOf(s), 1); s.run(); }
-  if (world.scene === 'island') island.step(dt); else { weather(dt); stage.step(dt); if (stage.board.whale && stage.spout > game.spout && !game.won) sound.spout(stage.whaleAt[0]); game.spout = stage.spout; const resting = world.now < game.rest; if (resting !== $('ask').classList.contains('rest')) { $('ask').classList.toggle('rest', resting); if (!resting && stage.hint < 0 && !stage.beam.awake.size) tell(''); } }
+  if (world.scene === 'island') island.step(dt); else if (world.scene === 'grand') { grand.step(dt); $('ask').classList.toggle('rest', world.now < game.rest); $('rose').style.transform = `rotate(${grand.yaw}rad)`; } else { weather(dt); stage.step(dt); if (stage.board.whale && stage.spout > game.spout && !game.won) sound.spout(stage.whaleAt[0]); game.spout = stage.spout; const resting = world.now < game.rest; if (resting !== $('ask').classList.contains('rest')) { $('ask').classList.toggle('rest', resting); if (!resting && stage.hint < 0 && !stage.beam.awake.size) tell(''); } }
 }
 function draw() {
   if (!gfx.ok) return; gfx.size(); gfx.clear(); const W = innerWidth, H = innerHeight, board = world.scene === 'board', away = !$('sheet').hidden || (!$('card').hidden && (stage.over !== 'win' || (H < 541 && W > H && W < 640))); let view;
-  if (board) { view = stage.draw(); boardCamera(W, H); } else view = island.draw(W, H);
+  if (board) { view = stage.draw(); boardCamera(W, H); } else if (world.scene === 'grand') view = grand.draw(W, H); else view = island.draw(W, H);
   if (gfx.VP) { const o = gfx.project(0, 0, 0), e = gfx.project(1, 0, 0); draw.cell = clamp(Math.hypot(e[0] - o[0], e[1] - o[1]) * gfx.H / H, 20, 260); }
   world.drawBits(); world.drawBolt(); draw.soft = damp(draw.soft || 0, away ? 1 : 0, 7, 1 / 60);
-  gfx.draw({ ...world.cam, ...view, look: world.now_(), time: world.t, style: world.w?.style, falls: world.falling(), rings: world.ringing(), cell: board ? draw.cell : H / 15, storm: world.storm, wave: world.wave, chop: world.chop, flash: world.flash, bolt: world.bolt, blur: draw.soft, sharp: [.5, -.4], expose: 1 - draw.soft * .22 });
+  gfx.draw({ ...world.cam, ...view, look: world.now_(), time: world.t, style: world.w?.style, falls: world.falling(), rings: world.ringing(), cell: board ? draw.cell : world.scene === 'grand' ? grand.unit(H) : H / 15, storm: world.storm, wave: world.wave, chop: world.chop, flash: world.flash, bolt: world.bolt, blur: draw.soft, sharp: [.5, -.4], expose: 1 - draw.soft * .22 });
   if (draw.words && !$('toast').hidden) { draw.words = false; const root = document.documentElement.dataset; root.sky = gfx.bright($('toast').getBoundingClientRect()) > (root.page === 'light' ? .26 : .4) ? 'light' : 'dark'; } // dark words on a bright picture, light words on a dark one
 }
 function frame(ms) {
   requestAnimationFrame(frame); const real = (ms - last) / 1000; last = ms; if (!gfx.ok || game.screen === 'load') return; // nothing moves behind the loading picture, so the real sea starts where the drawn one stopped
-  governor.look(real); step(clamp(real, 0, .1)); draw(); if (byKey && game.screen === 'game') pin(); // time away from the page doesn't count
+  governor.look(real); step(clamp(real, 0, .1)); draw(); if (byKey && game.screen === 'game') world.scene === 'grand' ? grand.pin() : pin(); // time away from the page doesn't count
 }
 function pin() { for (const b of $('board').children) { const [x, z] = spot(+b.dataset.i), p = gfx.project(x, .35, z); b.style.left = p[0].toFixed(1) + 'px'; b.style.top = p[1].toFixed(1) + 'px'; } } // the keyboard's buttons sit on their mirrors
 
@@ -7205,22 +7647,40 @@ function under(X, Y) { // the mirror nearest to a place on the page, stone ones 
   if (!gfx.VP || !stage.board) return -1; const o = gfx.project(0, .3, 0), e = gfx.project(1, .3, 0), size = Math.hypot(e[0] - o[0], e[1] - o[1]); let best = -1, least = size * .74;
   stage.board.cells.forEach((p, i) => { if (!p || (!p.turns && p.type !== 'fixed' && p.type !== 'vane')) return; const [x, z] = spot(i), q = gfx.project(x, .32, z), d = Math.hypot(q[0] - X, q[1] - Y); if (d < least) { least = d; best = i; } }); return best;
 }
-$('deck').addEventListener('pointerdown', e => { if (e.button || game.paused || game.won || stage.over) return; if (stage.intro > 1.5 && stage.since < stage.intro * .8) { stage.rush = true; return; } // the first tap cuts the tour short
+$('deck').addEventListener('pointerdown', e => { if (world.scene === 'grand' || e.button || game.paused || game.won || stage.over) return; if (stage.intro > 1.5 && stage.since < stage.intro * .8) { stage.rush = true; return; } // the first tap cuts the tour short
   const i = under(e.clientX, e.clientY); if (i < 0) return; const p = stage.board.cells[i]; if (p.turns) turn(i); else { const s = stage.spin[i], why = p.type === 'vane' ? 'Only the wind turns this one.' : 'This mirror is set in stone.'; s.from = s.a + .2; s.at = world.now; p.type === 'vane' ? sound.gust(.3) : sound.stuck(spot(i)[0]); say(why); if (stage.hint < 0) { tell(why); later(2.6, () => { if ($('hint').textContent === why) tell(''); }); } } }); // it jerks but does not turn, and the words say why
-$('deck').addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const i = game.won || stage.over ? -1 : under(e.clientX, e.clientY), can = i >= 0 && stage.board.cells[i].turns; if (can && stage.hover !== i) sound.hover(); stage.hover = can ? i : -1; $('deck').style.cursor = can ? 'pointer' : ''; });
-$('deck').addEventListener('pointerleave', () => { stage.hover = -1; });
-$('board').addEventListener('click', e => { const b = e.target.closest('button'); if (b) turn(+b.dataset.i); });
-$('board').addEventListener('focusin', e => { stage.focus = byKey ? +e.target.dataset.i : -1; }); $('board').addEventListener('focusout', () => { stage.focus = -1; });
+$('deck').addEventListener('pointermove', e => { if (world.scene === 'grand' || e.pointerType === 'touch') return; const i = game.won || stage.over ? -1 : under(e.clientX, e.clientY), can = i >= 0 && stage.board.cells[i].turns; if (can && stage.hover !== i) sound.hover(); stage.hover = can ? i : -1; $('deck').style.cursor = can ? 'pointer' : ''; });
+$('deck').addEventListener('pointerleave', () => { stage.hover = grand.hover = -1; });
+{ // a grand harbor: tap a piece to turn it, drag a car along its rails, swipe to go to the next shore
+  let down = null; const stopAt = (id, X, Y) => { const m = grand.board.movers[id]; let best = 0, least = 1e9; m.stops.forEach(([u, v], n) => { const [x, z] = outward(m.side, u, v), q = gfx.project(x, .42, z), d = Math.hypot(q[0] - X, q[1] - Y); if (d < least) { least = d; best = n; } }); return best; };
+  $('deck').addEventListener('pointerdown', e => {
+    if (world.scene !== 'grand' || e.button || game.paused || grand.trip?.over) return; if (grand.since < grand.intro) { grand.rush = true; return; } const hit = grand.under(e.clientX, e.clientY), car = hit?.id >= 0 && grand.board.movers[hit.id].kind === 'car' && !grand.won; down = { x: e.clientX, y: e.clientY, hit, id: e.pointerId };
+    if (car) { grand.drag = { id: hit.id, moved: false }; try { $('deck').setPointerCapture(e.pointerId); } catch { /* the finger is gone already */ } } else if (e.pointerType === 'mouse' && hit?.id >= 0) { grand.tap(hit); down = null; }
+  });
+  $('deck').addEventListener('pointermove', e => {
+    if (world.scene !== 'grand') return; if (grand.drag && down?.id === e.pointerId) { const n = stopAt(grand.drag.id, e.clientX, e.clientY); if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 && n !== grand.state[grand.drag.id]) { if (grand.drag.moved) grand.turns--; grand.drag.moved = true; grand.move(grand.drag.id, n); } return; }
+    if (e.pointerType === 'touch' || down) return; const hit = grand.won || grand.trip ? null : grand.under(e.clientX, e.clientY), id = hit?.id ?? -1; if (id >= 0 && id !== grand.hover) sound.hover(); grand.hover = id; $('deck').style.cursor = hit ? 'pointer' : '';
+  });
+  $('deck').addEventListener('pointerup', e => {
+    if (world.scene !== 'grand' || !down || down.id !== e.pointerId) return; const { x, y, hit } = down, dx = e.clientX - x, dy = e.clientY - y, { drag } = grand; down = grand.drag = null; if (drag) { if (!drag.moved && Math.hypot(dx, dy) < 14) grand.tap(hit); return; }
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.3) grand.go(grand.face - Math.sign(dx)); else if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx) * 1.5) grand.go(grand.face, dy > 0 ? 1 : 0); else if (Math.hypot(dx, dy) < 14 && (!grand.won || hit?.shore >= 0)) grand.tap(hit);
+  });
+  $('deck').addEventListener('pointercancel', () => { down = grand.drag = null; });
+}
+for (const [id, step] of [['toLeft', -1], ['toRight', 1]]) $(id).addEventListener('click', () => grand.go(grand.face + step));
+$('toFar').addEventListener('click', () => grand.go(grand.face, grand.goal() ? 0 : 1));
+$('board').addEventListener('click', e => { const b = e.target.closest('button'); if (b && world.scene === 'grand') grand.tap(b.dataset.shore ? { shore: +b.dataset.shore } : { id: +b.dataset.i, stop: grand.state[+b.dataset.i] }); else if (b) turn(+b.dataset.i); });
+$('board').addEventListener('focusin', e => { grand.focus = byKey && e.target.dataset.i ? +e.target.dataset.i : -1; stage.focus = byKey ? +e.target.dataset.i : -1; }); $('board').addEventListener('focusout', () => { stage.focus = grand.focus = -1; });
 $('board').addEventListener('keydown', e => { // arrow keys step to the nearest mirror that way
-  const dir = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }[e.key], from = +e.target.dataset?.i; if (dir == null || Number.isNaN(from)) return; e.preventDefault(); let best = null, least = 1e9;
+  const dir = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }[e.key], from = +e.target.dataset?.i; if (dir == null || Number.isNaN(from) || world.scene === 'grand') return; e.preventDefault(); let best = null, least = 1e9;
   for (const i of stage.board.taps) { const { cols } = stage.board, dx = i % cols - from % cols, dy = (i / cols | 0) - (from / cols | 0), along = dx * DX[dir] + dy * DY[dir], aside = Math.abs(dx * DY[dir]) + Math.abs(dy * DX[dir]); if (along > 0 && along + aside * 2 < least) { least = along + aside * 2; best = i; } }
   if (best != null) $('board').querySelector(`[data-i="${best}"]`).focus();
 });
 const press = (id, run) => $(id).addEventListener('click', () => { sound.click(); run(); });
 press('play', () => { const next = upNext(); if (next) play(next); else toChapters(0); }); press('toChapters', () => toChapters(upNext()?.chapter ?? game.page)); press('toDaily', () => { let made; through(() => begin(made, 'daily'), () => worldOf(made = tonight())); }); press('toWatch', () => through(startWatch, watchFirst));
-press('settings', openSheet); press('pause', openSheet); press('resume', closeSheet); press('sheetRestart', () => play(game.level, game.mode)); press('leave', () => (game.mode === 'story' ? ashore(game.level.chapter) : through(game.mode === 'port' ? toPorts : toTitle)));
-press('toPorts', openPorts); press('portsBack', closePorts); $('portList').addEventListener('click', e => { const port = PORTS.find(p => p.id === e.target.closest('button')?.dataset.id); if (port) { sound.click(); play(port, 'port'); } });
-press('restart', () => { if (game.mode !== 'watch') play(game.level, game.mode); else if (stage.over === 'lose') through(startWatch, watchFirst); else if (!game.won) play(game.level, 'watch'); /* in the long watch it is this night that starts again, and the clock runs on */ }); press('ask', hint); press('cardGo', () => cardGo?.()); press('cardMore', () => cardMore?.()); press('cardBack', () => cardBack?.()); press('endChapters', () => aground(() => toChapters(0))); press('endTitle', toTitle);
+press('settings', openSheet); press('pause', openSheet); press('resume', closeSheet); press('sheetRestart', () => (game.mode === 'grand' ? through(() => grand.begin(game.level, true)) : play(game.level, game.mode))); press('leave', () => (game.mode === 'story' ? ashore(game.level.chapter) : through(game.mode === 'port' || game.mode === 'grand' ? toPorts : toTitle)));
+press('toPorts', openPorts); press('portsBack', closePorts); $('portList').addEventListener('click', e => { const id = e.target.closest('button')?.dataset.id, port = PORTS.find(p => p.id === id), harbor = HARBORS.find(h => h.id === id); if (harbor) { sound.click(); play(harbor, 'grand'); } if (port) { sound.click(); play(port, 'port'); } });
+press('restart', () => { if (game.mode === 'grand') openSheet(); /* a grand harbor is an evening's work, so this asks first */ else if (game.mode !== 'watch') play(game.level, game.mode); else if (stage.over === 'lose') through(startWatch, watchFirst); else if (!game.won) play(game.level, 'watch'); /* in the long watch it is this night that starts again, and the clock runs on */ }); press('ask', hint); press('cardGo', () => cardGo?.()); press('cardMore', () => cardMore?.()); press('cardBack', () => cardBack?.()); press('endChapters', () => aground(() => toChapters(0))); press('endTitle', toTitle);
 document.querySelector('.home').addEventListener('click', () => { sound.click(); toTitle(); });
 $('lanterns').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b && !b.disabled) { sound.click(); play(LEVELS.find(l => l.id === b.dataset.id)); } });
 for (const type of ['pointerover', 'focusin']) $('lanterns').addEventListener(type, e => { const l = LEVELS.find(l => l.id === e.target.closest?.('[data-id]')?.dataset.id); if (l) lampName(l); });
@@ -7233,7 +7693,7 @@ addEventListener('keydown', e => {
   if (!$('sheet').hidden) { if (k === 'escape' || (k === 'p' && playing)) closeSheet(); return; }
   if (!$('ports').hidden) { if (k === 'escape') closePorts(); return; }
   if (!$('card').hidden) return;
-  if (playing) { if (k === 'escape' || k === 'p') openSheet(); else if (k === 'r' && !game.won && !stage.over) $('restart').click(); else if (k === 'h' && !$('ask').hidden) hint(); else if (k.startsWith('arrow') && !$('board').contains(document.activeElement)) $('board').firstChild?.focus(); }
+  if (playing) { if (k === 'escape' || k === 'p') openSheet(); else if (k === 'r' && !game.won && !stage.over) $('restart').click(); else if (k === 'h' && !$('ask').hidden) hint(); else if (world.scene === 'grand') { if (k === 'arrowleft' || k === 'arrowright') grand.go(grand.face + (k === 'arrowleft' ? -1 : 1)); else if (k === 'arrowup' || k === 'arrowdown') { e.preventDefault(); grand.go(grand.face, k === 'arrowup' ? 1 : 0); } } else if (k.startsWith('arrow') && !$('board').contains(document.activeElement)) $('board').firstChild?.focus(); }
   else if (game.screen === 'chapters') { const lamps = [...$('lanterns').querySelectorAll('button:not(:disabled)')], i = lamps.indexOf(document.activeElement), way = { arrowleft: -1, arrowright: 1 }[k]; if (way && lamps[i + way] && i >= 0) lamps[i + way].focus(); else if (way && CHAPTERS[game.page + way]) { sound.page(); turnTo(game.page + way); } else if (k === 'escape') toTitle(); }
 }, true);
 addEventListener('pointerdown', () => { byKey = false; stage.focus = -1; delete document.documentElement.dataset.keys; }, true);
@@ -7255,13 +7715,13 @@ async function load(kept) {
   } catch (error) { console.error(error); return sorry('Something went wrong while setting up the 3D picture. Reloading the page may help.'); }
   for (let k; !still.matches && (k = (performance.now() - began) / 1500) < 1;) { light(k); await new Promise(r => setTimeout(r, 40)); } // long enough to see the lamps come on
   light(1); sound.ready = true; requestAnimationFrame(ms => { last = ms; frame(ms); });
-  const back = LEVELS.find(l => l.id === kept?.id), port = PORTS.find(p => p.land === new URLSearchParams(location.search).get('port')), go = () => { const sweep = $('load').querySelector('.turn b')?.getAnimations?.()[0]?.currentTime; if (sweep) island.spin = sweep / 14960 * TAU - .36; /* the real beam takes over where the drawn one is */ $('load').classList.add('gone'); setTimeout(() => { $('load').remove(); }, 1500); if (back && kept.leans?.length === parse(back).cells.length) begin(back, 'story', kept); else if (port) begin(port, 'port'); else toTitle(); };
-  if (port) await prepare(worldOf(port));
+  const back = LEVELS.find(l => l.id === kept?.id), asked = new URLSearchParams(location.search), port = PORTS.find(p => p.land === asked.get('port')), harbor = HARBORS.find(h => h.id === asked.get('harbor')), go = () => { const sweep = $('load').querySelector('.turn b')?.getAnimations?.()[0]?.currentTime; if (sweep) island.spin = sweep / 14960 * TAU - .36; /* the real beam takes over where the drawn one is */ $('load').classList.add('gone'); setTimeout(() => { $('load').remove(); }, 1500); if (back && kept.leans?.length === parse(back).cells.length) begin(back, 'story', kept); else if (port) begin(port, 'port'); else if (harbor) begin(harbor, 'grand'); else toTitle(); };
+  if (port || harbor) await prepare(worldOf(port || harbor));
   go(); // straight to the title, over the live sea. Browsers keep the sound off until the first tap or key, wherever it lands (see Input).
 }
 
 // For anyone adding levels: LK.check() tries every mirror combination on every level.
-window.LK = { LEVELS, PORTS, CHAPTERS, parse, trace, solve, makeLevel, game, stage, island, world, gfx, sound, progress, governor, begin, draw, toTitle, toChapters, toEnd, tonight, startWatch, play, prepare, lately, worldOf, turn, hint, under, skip: (seconds, dt = 1 / 30) => { for (let t = 0; t < seconds; t += dt) step(dt); }, win: () => { const { board } = stage, here = comboOf(board, stage.leans), best = solve(game.level).wins.reduce((a, b) => (apart(board, here, b) < apart(board, here, a) ? b : a)); board.groups.forEach((g, k) => { const [at, mask] = board.slots[k]; for (let n = (best >> at) - (here >> at) & mask; n > 0; n--) turn(g[0]); }); }, check: () => LEVELS.map(level => { const r = solve(level), board = parse(level); return { id: level.id, name: level.name, combinations: r.combos, answers: r.wins.length, startsSolved: r.startsSolved, afterTappingEverything: Math.min(...r.wins.map(w => apart(board, tapAll(board), w))), fewestTurns: r.taps, fewestTurnsAsWritten: level.taps }; }) };
+window.LK = { HARBORS, surveyHarbor, shineAll, answers, grand, LEVELS, PORTS, CHAPTERS, parse, trace, solve, makeLevel, game, stage, island, world, gfx, sound, progress, governor, begin, draw, toTitle, toChapters, toEnd, tonight, startWatch, play, prepare, lately, worldOf, turn, hint, under, skip: (seconds, dt = 1 / 30) => { for (let t = 0; t < seconds; t += dt) step(dt); }, win: () => { const { board } = stage, here = comboOf(board, stage.leans), best = solve(game.level).wins.reduce((a, b) => (apart(board, here, b) < apart(board, here, a) ? b : a)); board.groups.forEach((g, k) => { const [at, mask] = board.slots[k]; for (let n = (best >> at) - (here >> at) & mask; n > 0; n--) turn(g[0]); }); }, check: () => LEVELS.map(level => { const r = solve(level), board = parse(level); return { id: level.id, name: level.name, combinations: r.combos, answers: r.wins.length, startsSolved: r.startsSolved, afterTappingEverything: Math.min(...r.wins.map(w => apart(board, tapAll(board), w))), fewestTurns: r.taps, fewestTurnsAsWritten: level.taps }; }) };
 const inHand = () => (game.screen === 'game' && game.mode === 'story' && !stage.over && !game.won ? { id: game.level.id, leans: stage.leans, turns: stage.turns, clock: game.clock, helped: game.helped } : { id: '-' }), LOST = 'lighthouse-keeper-lost';
 window.claude?.hot?.snapshot(inHand); let kept = window.claude?.hot?.data;
 $('sea').addEventListener('webglcontextlost', () => { if (performance.now() > 6e4) try { sessionStorage.setItem(LOST, JSON.stringify(inHand())); } catch {} }); // the page is loaded anew when the graphics come back, and carries on in the same level (but not again and again: only after a minute that went well)
