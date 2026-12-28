@@ -46,6 +46,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:
 .icon:hover{background:rgba(6,20,42,.92)}
 .icon svg{width:25px;height:25px}
 .icon:disabled{opacity:.45;cursor:default}
+.icon.rest svg{opacity:.4}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 
 /* Loading: a lighthouse that needs no drawing code, so it is there from the first moment */
@@ -316,7 +317,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:28px;border-radius:7px 7px
 {
 'use strict';
 /* ---------- Rules: board, beam, solver. No drawing in here. ---------- */
-const COLS = 7, ROWS = 9, CELLS = COLS * ROWS;
+const COLS = 7, ROWS = 9, CELLS = COLS * ROWS; // the biggest chart, and the size the level maker uses. A chart can be smaller.
 
 // Directions: 0 up, 1 right, 2 down, 3 left
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
@@ -331,12 +332,15 @@ const PIECES = {
   'f': { type: 'fixed', lean: '/' }, 'F': { type: 'fixed', lean: '\\' },
   '#': { type: 'rock' }, 'B': { type: 'boat' },
   'R': { type: 'boat', wants: 1 }, 'U': { type: 'boat', wants: 2 },
+  'V': { type: 'boat', wants: 3 }, 'Z': { type: 'seal' },
   'r': { type: 'glass', tint: 1 }, 'u': { type: 'glass', tint: 2 },
+  'b': { type: 'bell' }, 'g': { type: 'shutter' },
   'W': { type: 'whale' }, 'w': { type: 'whale', away: true },
 };
 
 function parse(level) {
-  const cells = level.map.trim().split(/[\s|]+/).map(token => {
+  const chart = level.map.trim().split(/\s*[|\n]\s*/).map(row => row.split(/\s+/));
+  const cells = chart.flat().map(token => {
     const p = PIECES[token[0]];
     return p && token[1] ? { ...p, rope: token[1] } : p || null;
   });
@@ -350,9 +354,12 @@ function parse(level) {
   }
   const home = find(p => p.type === 'whale' && !p.away), away = find(p => p.away);
   return {
-    cells, taps, groups,
+    cells, taps, groups, cols: chart[0].length, rows: chart.length,
     lights: find(p => p.type === 'light'),
     boats: find(p => p.type === 'boat'),
+    seals: find(p => p.type === 'seal'),
+    bells: find(p => p.type === 'bell'),
+    shutters: find(p => p.type === 'shutter'),
     whale: home.length && away.length ? [home[0], away[0]] : null,
     leans: cells.map(p => (p && p.lean) || null), // how each mirror starts
   };
@@ -361,24 +368,31 @@ function parse(level) {
 // Follow the light. Returns every straight run of beam, plus what it reached.
 // turns: how many times a mirror has been turned so far. The whale changes places every time.
 function trace(board, leans, turns = 0) {
-  const runs = [], lit = new Set(), dim = new Set(), struck = new Set(), seen = new Set();
+  const beam = shine(board, leans, turns, false);
+  return board.shutters.length && beam.rung.size ? shine(board, leans, turns, true) : beam; // an open shutter only ever adds light, so the bell keeps ringing
+}
+function shine(board, leans, turns, open) {
+  const { cols, rows, cells } = board, runs = [], got = new Map(), struck = new Set(), awake = new Set(), rung = new Set(), seen = new Set();
   const whale = board.whale ? board.whale[turns & 1] : -1;
-  const queue = board.lights.map(i => ({ x: i % COLS, y: (i / COLS) | 0, dir: board.cells[i].dir, far: 0, tint: 0 }));
+  const queue = board.lights.map(i => ({ x: i % cols, y: (i / cols) | 0, dir: cells[i].dir, far: 0, tint: 0 }));
   while (queue.length) {
     const { x: x0, y: y0, dir, far, tint } = queue.shift();
     let x = x0, y = y0, end = '';
     while (!end) {
       x += DX[dir]; y += DY[dir];
-      if (x < 0 || y < 0 || x >= COLS || y >= ROWS) { end = 'edge'; break; }
-      const i = y * COLS + x, key = (i * 4 + dir) * 3 + tint;
+      if (x < 0 || y < 0 || x >= cols || y >= rows) { end = 'edge'; break; }
+      const i = y * cols + x, key = (i * 4 + dir) * 3 + tint;
       if (seen.has(key)) { end = 'loop'; break; } // same cell, same direction, same colour: stop
       seen.add(key);
       if (i === whale) { end = 'whale'; break; }
-      const p = board.cells[i];
+      const p = cells[i];
       if (!p || p.type === 'whale') continue;
-      if (p.type === 'boat') { (!p.wants || p.wants === tint ? lit : dim).add(i); continue; } // light passes through boats
+      if (p.type === 'boat') { got.set(i, got.get(i) | 1 << tint); continue; } // light passes through anything that floats: boats, seals, bells
+      if (p.type === 'seal') { awake.add(i); continue; }
+      if (p.type === 'bell') { rung.add(i); continue; }
+      if (p.type === 'shutter' && open) continue;
       end = p.type;
-      if (p.type === 'rock' || p.type === 'light') break;
+      if (p.type === 'rock' || p.type === 'light' || p.type === 'shutter') break;
       struck.add(i);
       const next = far + Math.abs(x - x0) + Math.abs(y - y0);
       if (p.type === 'glass') { queue.push({ x, y, dir, far: next, tint: p.tint }); break; }
@@ -387,11 +401,12 @@ function trace(board, leans, turns = 0) {
     }
     runs.push({ x0, y0, x1: x, y1: y, dir, end, far, tint });
   }
-  for (const i of lit) dim.delete(i);
-  return { runs, lit, dim, struck }; // dim: boats that got light of the wrong colour
+  const lit = new Set(), dim = new Set(); // dim: boats that got light, but not the light they want
+  for (const [i, tints] of got) { const need = (cells[i].wants | 0) << 1; ((tints & need) === need ? lit : dim).add(i); }
+  return { runs, got, lit, dim, struck, awake, rung, open };
 }
 
-const allLit = (board, beam) => board.boats.every(i => beam.lit.has(i));
+const allHome = (board, beam) => !beam.awake.size && board.boats.every(i => beam.lit.has(i)); // every boat lit and every seal asleep
 const flipLean = lean => (lean === '/' ? '\\' : '/');
 const bits = n => { let k = 0; for (; n; n &= n - 1) k++; return k; };
 function leansAfter(board, combo) { // the mirrors after turning every group whose bit is set
@@ -403,7 +418,7 @@ function leansAfter(board, combo) { // the mirrors after turning every group who
 // Try every combination of mirror positions with the same trace() the game uses.
 function solve(level) {
   const board = parse(level), n = board.groups.length, wins = [];
-  for (let combo = 0; combo < 1 << n; combo++) if (allLit(board, trace(board, leansAfter(board, combo), bits(combo)))) wins.push(combo);
+  for (let combo = 0; combo < 1 << n; combo++) if (allHome(board, trace(board, leansAfter(board, combo), bits(combo)))) wins.push(combo);
   wins.sort((a, b) => bits(a) - bits(b));
   return { combos: 1 << n, wins, startsSolved: wins[0] === 0, taps: wins.length ? bits(wins[0]) : null };
 }
@@ -713,12 +728,12 @@ const TURNED = { '/': '\\', '\\': '/', s: 'S', S: 's' };
 
 // Try every combination on a draft, then pick the start that is furthest from an answer
 function judge({ tokens, pod }, recipe, random) {
-  const board = parse({ map: tokens.join(' ') }), n = board.groups.length, wins = [], lit = [], hits = board.groups.map(() => 0);
+  const board = parse({ map: asMap(tokens) }), n = board.groups.length, wins = [], lit = [], hits = board.groups.map(() => 0);
   if (pod) board.whale = [pod[1], pod[0]]; // solved: the whale is out of the way
   const most = 1.5 * (1 << (recipe.extras || 0));
   for (let combo = 0; combo < 1 << n; combo++) {
     const leans = leansAfter(board, combo), beam = trace(board, leans, bits(combo));
-    if (allLit(board, beam)) { if (wins.push({ combo, leans, beam }) > most) return; }
+    if (allHome(board, beam)) { if (wins.push({ combo, leans, beam }) > most) return; }
     board.groups.forEach((group, g) => { if (group.some(i => beam.struck.has(i))) hits[g]++; });
     lit.push(beam.lit.size);
   }
@@ -971,7 +986,7 @@ class Model {
 
 /* ---------- The models. One square of the chart is one unit, and the light travels .6 above the water. ---------- */
 const BEAM = .6;
-const CREAM = '#f7ead0', CORAL = '#e5533a', DARK = '#1b2b49', LAMP = '#fff0b5', TEAL = '#2fae9c', VIOLET = '#8d78dd', WOOD = '#d9994f', PLANK = '#b9793a', TIMBER = '#8f5526', IRON = '#3a4766', STONE = '#8f9ab0', ROCK = '#66718c', GRASS = '#5f8f5a', ROOF = '#c5452f';
+const CREAM = '#f7ead0', CORAL = '#e5533a', DARK = '#1b2b49', LAMP = '#fff0b5', TEAL = '#2fae9c', VIOLET = '#8d78dd', WOOD = '#d9994f', PLANK = '#b9793a', TIMBER = '#8f5526', IRON = '#3a4766', STONE = '#8f9ab0', ROCK = '#66718c', GRASS = '#5f8f5a', ROOF = '#c5452f', BRASS = '#e3a92f';
 const ROPES = [CORAL, TEAL, VIOLET, CREAM]; // one for each rope, always with a different knot as well
 
 const bumps = seed => (x, y, z) => { // cheap lumpy noise on a sphere
@@ -1015,6 +1030,26 @@ const hull = (m, colour, o = {}) => {
 const windows = (m, list) => { m.paint('#ffd98a', { glow: 3.2, gloss: .8 }); for (const [x, y, z, w, h, side] of list) { const e = .004, q = side === 'z' ? [[x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z]] : [[x, y, z + w / 2], [x, y, z - w / 2], [x, y + h, z - w / 2], [x, y + h, z + w / 2]]; const out = side === 'z' ? Math.sign(z) || 1 : 1; m.flat(q.map(p => side === 'z' ? [p[0], p[1], p[2] + e * out] : [p[0] + e, p[1], p[2]])[out < 0 ? 'reverse' : 'slice']()); } return m; };
 const lamp = (m, x, y, z, r = .03) => { m.paint(LAMP, { glow: 7 }).push().move(x, y, z).ball(r, r * 1.2, r, { detail: 1 }).pop(); m.paint(DARK, { gloss: .5 }).push().move(x, y + r, z).lathe([[r * 1.1, 0], [r * .5, r * .7], [0, r * .8]], 8).pop(); return m; };
 const hoop = (m, r, t, seg = 18, n = 6) => m.tube(Array.from({ length: seg }, (_, k) => [Math.cos(TAU * k / seg) * r, 0, Math.sin(TAU * k / seg) * r]), t, n, true);
+
+const seal = (m, awake) => { // lies along x with its head at the +x end
+  const FUR = '#f3e4c8', spots = '#a88f6e'; m.paint(FUR, { gloss: .35 });
+  const lie = (x, y, z, rx, ry, rz) => m.push().move(x, y, z).ball(rx, ry, rz, { detail: 2, shade: (a, b) => .78 + .26 * b }).pop();
+  m.loft(Array.from({ length: 9 }, (_, k) => { const u = k / 8, x = lerp(-.33, awake ? .16 : .20, u), r = Math.sin(Math.PI * (.10 + u * .72)) * .145 + .012; return Array.from({ length: 13 }, (_, q) => { const a = TAU * q / 12; return [x, r * .82 + Math.sin(a) * r * .82, Math.cos(a) * r]; }); }), { shade: (t, q) => .82 + .22 * Math.sin(q * TAU) });
+  for (const s of [-1, 1]) m.sheet((u, v) => [-.31 - u * .13, .035 + u * .03, s * (.01 + u * .075) + (v - .5) * .07 * (.5 + u)], 4, 3); // tail
+  if (awake) {
+    m.loft(Array.from({ length: 6 }, (_, k) => { const u = k / 5, r = lerp(.135, .082, u); return Array.from({ length: 13 }, (_, q) => { const a = TAU * q / 12; return [.08 + u * .15 + Math.sin(a) * r * -.45, .10 + u * .25 + Math.sin(a) * r * .55, Math.cos(a) * r]; }); }));
+    lie(.25, .40, 0, .098, .088, .088); m.paint('#eef1f5').push().move(.325, .375, 0).ball(.046, .036, .055, { detail: 1 }).pop();
+    m.paint('#101828', { gloss: 1 }); for (const s of [-1, 1]) m.push().move(.305, .43, s * .056).ball(.024, .026, .022, { detail: 1 }).pop(); m.push().move(.366, .392, 0).ball(.017, .013, .02, { detail: 1 }).pop();
+    m.paint('#ffffff', { gloss: 1 }); for (const s of [-1, 1]) m.push().move(.322, .442, s * .064).ball(.008, .008, .008, { detail: 0 }).pop();
+    m.paint(FUR); for (const s of [-1, 1]) m.sheet((u, v) => [.10 + (v - .5) * .09, .13 - u * .11, s * (.11 + u * .13)], 4, 2);
+  } else {
+    lie(.25, .085, .05, .094, .080, .084); m.paint('#eef1f5').push().move(.322, .066, .075).ball(.046, .034, .05, { detail: 1 }).pop();
+    m.paint('#101828', { gloss: .6 }); for (const s of [-1, 1]) m.tube([[.268, .128, .05 + s * .064 - .01], [.290, .114, .05 + s * .070], [.312, .116, .05 + s * .060 + .004]], .0075, 4); m.push().move(.364, .078, .082).ball(.016, .012, .018, { detail: 1 }).pop();
+    m.paint(FUR); m.sheet((u, v) => [.06 + (v - .5) * .09 + u * .05, .11 - u * .08, .11 + u * .12], 4, 2);
+  }
+  m.paint(spots); for (let k = 0; k < 8; k++) { const u = -.24 + k * .055, a = .5 + hash(k + 2) * 2.1, r = Math.sin(Math.PI * (.10 + (u + .33) / .52 * .72)) * .145 + .012; m.push().move(u, r * .82 + Math.sin(a) * r * .84, Math.cos(a) * r * 1.0).ball(.022, .012, .018, { detail: 1 }).pop(); }
+  return m;
+};
 
 const MODELS = {
   /* Pieces on the chart */
@@ -1179,6 +1214,42 @@ const MODELS = {
     m.paint('#fff4e0', { flap: .2 }).sheet((u, v) => { const a = u * TAU, r = v * .13; return [.185 - r * r * 3, .56 + Math.sin(a) * r, Math.cos(a) * r]; }, 14, 2);
     m.paint('#74a8ff', { glow: 6 }).push().move(-.33, .24, 0).ball(.042, .042, .042, { detail: 2 }).pop();
     return m;
+  },
+  bothBoat: () => { // wants red light and blue light: both sails, both badges, and a lamp for each
+    const m = hull(new Model(), '#6a4bb8', { long: .92, wide: .36, side: .14, rise: .12, stern: .7 });
+    m.paint(TIMBER).rod([.16, .1, 0], [.16, 1.06, 0], .015, 7).rod([-.20, .1, 0], [-.20, .98, 0], .015, 7).rod([-.05, .27, 0], [.45, .24, 0], .010, 6).rod([-.42, .92, 0], [-.01, .92, 0], .010, 6).rod([-.42, .34, 0], [-.01, .34, 0], .010, 6);
+    m.paint('#f0362c', { flap: .16, gloss: .2 }).sheet((u, v) => [lerp(-.02, .44, u) * (1 - v) + .16 * v, .28 + v * .76, Math.sin(u * 3.1) * (1 - v) * .06], 8, 7);
+    m.paint('#3b82ff', { flap: .16, gloss: .2 }).sheet((u, v) => [lerp(-.41, -.03, u), .35 + v * .56, Math.sin(u * 3.1) * .05], 7, 6);
+    m.paint('#fff4e0', { flap: .16 }); for (const z of [.075, -.018]) { m.sheet((u, v) => { const k = 1 - Math.abs(v - .5) * 2; return [.175 + (u - .5) * .20 * k, .48 + (v - .5) * .28, z]; }, 2, 4); m.sheet((u, v) => { const a = u * TAU, r = v * .125; return [-.22 + Math.cos(a) * r, .63 + Math.sin(a) * r, z]; }, 14, 2); }
+    return m;
+  },
+  redLamp: () => { const m = new Model(); m.paint('#ff5a4d', { glow: 6 }).ball(.046, .046, .046, { detail: 2 }); return m; },
+  blueLamp: () => { const m = new Model(); m.paint('#74a8ff', { glow: 6 }).ball(.046, .046, .046, { detail: 2 }); return m; },
+  /* The seal, and what it says */
+  skerry: () => facet(new Model(), 19, .49, .36, { flat: .60, wide: .88, colour: '#3f4a64', top: '#5f6d8a' }), // low enough for the light to pass over
+  sealAsleep: () => seal(new Model(), false), sealAwake: () => seal(new Model(), true),
+  zed: () => { const m = new Model(), w = .075, h = .085, t = .030; m.paint(CREAM, { glow: 1.1 }).turn('x', -.95); m.flat([[-w, h - t, 0], [w, h - t, 0], [w, h, 0], [-w, h, 0]]); m.flat([[-w, -h, 0], [w, -h, 0], [w, -h + t, 0], [-w, -h + t, 0]]); m.flat([[-w, -h + t, 0], [-w + t * 1.5, -h + t, 0], [w, h - t, 0], [w - t * 1.5, h - t, 0]]); return m; },
+  bang: () => { const m = new Model(); m.paint('#ff5330', { glow: 1.0, gloss: .4 }).turn('x', -.6); m.push().move(0, .02, 0).ball(.05, .05, .05, { detail: 1 }).pop(); m.lathe([[0, .10], [.034, .11], [.062, .30], [.045, .335], [0, .34]], 12); return m; },
+  /* The bell, and the storm shutter it opens. Both have brass on them and nothing else does. */
+  bellFloat: () => {
+    const m = new Model();
+    m.paint('#24365c', { gloss: .4 }).lathe([[0, -.08], [.30, -.07], [.37, .02], [.36, .10], [.30, .14], [0, .15]], 24); m.paint(BRASS, { gloss: .8, sheen: .6 }).push().move(0, .055, 0); hoop(m, .368, .022, 26, 6); m.pop();
+    m.paint(TIMBER); for (const s of [-1, 1]) { m.rod([s * .30, .12, -.10], [s * .27, 1.0, 0], .024, 7); m.rod([s * .30, .12, .10], [s * .27, 1.0, 0], .024, 7); } m.rod([-.33, .99, 0], [.33, .99, 0], .032, 8);
+    return m;
+  },
+  bell: () => { // hangs from its own origin, so it can swing
+    const m = new Model(); m.paint(BRASS, { gloss: .9, sheen: .7, glow: .28 }).push().move(0, -.42, 0).lathe([[.27, 0], [.262, .03], [.20, .085], [.158, .17], [.142, .27], [.118, .325], [.06, .36], [0, .365]], 24).pop(); m.paint(DARK, { gloss: .5 }).push().move(0, -.445, 0).ball(.05, .05, .05, { detail: 2 }).pop(); m.paint(BRASS, { gloss: .8, sheen: .6 }).rod([0, -.08, 0], [0, .02, 0], .03, 8); return m;
+  },
+  sluice: () => { // four posts and a ring; the light goes between the posts
+    const m = facet(new Model(), 29, .46, .30, { flat: .58, colour: '#4d5873', top: '#8792a8' });
+    m.paint(IRON, { gloss: .5, sheen: .4 }); for (let k = 0; k < 4; k++) { const a = TAU * (k + .5) / 4; m.rod([Math.cos(a) * .39, .02, Math.sin(a) * .39], [Math.cos(a) * .39, .95, Math.sin(a) * .39], .032, 8); }
+    m.paint(BRASS, { gloss: .85, sheen: .6 }).push().move(0, .95, 0); hoop(m, .39, .036, 28, 7); m.pop(); m.push().move(0, .12, 0); hoop(m, .37, .030, 28, 6); m.pop();
+    for (let k = 0; k < 4; k++) { const a = TAU * (k + .5) / 4; m.push().move(Math.cos(a) * .39, .975, Math.sin(a) * .39).ball(.05, .05, .05, { detail: 1 }).pop(); }
+    return m;
+  },
+  drum: () => { // slats all round and a bar across the lid: no way through
+    const m = new Model(), N = 7, R = .315; for (let k = 0; k < N; k++) { m.paint(k % 2 ? '#c9ced8' : '#2a3656', { gloss: .35 }); const y = .16 + k * .105; m.lathe([[R - .02, y], [R, y + .012], [R, y + .085], [R - .02, y + .105]], 28); }
+    m.paint(CORAL, { gloss: .35 }).lathe([[R, .895], [R - .01, .93], [0, .935]], 28); m.paint(CREAM, { gloss: .3 }).push().move(0, .932, 0).box(.44, .014, .13, .006).pop(); return m;
   },
   sailor: () => person(new Model(), '#e0703a', false), cheer: () => person(new Model(), '#e0703a', true),
   /* Out on the water */
@@ -1409,9 +1480,9 @@ void main() {
   // small creatures that glow when the water moves
   float cre = uMisc.y; if (cre > 0.) { float z = smoothstep(.62, .92, c.z) * (smoothstep(.1, .4, vH) + smoothstep(.7, .1, min(rock, raft)) * 1.4) ; col += vec3(.05, .85, .75) * z * cre * (.6 + .4 * sin(T * 1.7 + a.z * 20.)); }
   // the chart: a small cross at every corner
-  if (uMisc.x > 0. && abs(p.x) < 3.62 && abs(p.y) < 4.62) {
-    vec2 q = abs(fract(p + .5) - .5), fw = vec2(.011) + dist * .0004; float arm = step(max(q.x, q.y), .085);
-    float ln = (smoothstep(fw.x * 1.9, fw.x * .7, q.x) + smoothstep(fw.y * 1.9, fw.y * .7, q.y)) * arm; vec2 e = abs(vec2(3.5, 4.5) - abs(p)); float rim = smoothstep(fw.x * 1.9, fw.x * .7, min(e.x + step(4.5, abs(p.y)) * 9., e.y + step(3.5, abs(p.x)) * 9.));
+  vec2 chart = vec2(uSkyA.w, uSkyB.w); if (uMisc.x > 0. && abs(p.x) < chart.x + .12 && abs(p.y) < chart.y + .12) { // chart: half its width and height
+    vec2 q = abs(fract(p + chart) - .5), fw = vec2(.011) + dist * .0004; float arm = step(max(q.x, q.y), .085);
+    float ln = (smoothstep(fw.x * 1.9, fw.x * .7, q.x) + smoothstep(fw.y * 1.9, fw.y * .7, q.y)) * arm; vec2 e = abs(chart - abs(p)); float rim = smoothstep(fw.x * 1.9, fw.x * .7, min(e.x + step(chart.y, abs(p.y)) * 9., e.y + step(chart.x, abs(p.x)) * 9.));
     col += (uAmbU.rgb * 1.7 + .02 + lm * .25) * clamp(ln * .55 + rim * .20, 0., 1.) * uMisc.x;
   }
   col += uBolt.w * vec3(.20, .20, .36) * (.5 + 1.4 * F + .5 * crest);
@@ -1702,7 +1773,7 @@ const gfx = {
     const put = (n, a, b, c, d) => { const o = 16 + FRAME.indexOf(n) * 4; F[o] = a; F[o + 1] = b; F[o + 2] = c; F[o + 3] = d; };
     F.set(SM, 0);
     put('Eye', ...eye, v.time); put('Moon', ...moon, v.storm); put('MoonC', ...look.moonC, 0);
-    put('SkyA', ...look.skyA, 0); put('SkyB', ...look.skyB, 0); put('SkyC', ...look.skyC, 0);
+    put('SkyA', ...look.skyA, v.chart?.[0] ?? 3.5); put('SkyB', ...look.skyB, v.chart?.[1] ?? 4.5); put('SkyC', ...look.skyC, 0);
     put('AmbU', ...look.ambU, look.haze[0]); put('AmbD', ...look.ambD, look.stars[0]); put('SeaA', ...look.deep, v.wave); put('SeaB', ...look.pale, v.chop);
     put('Fog', ...look.fog, look.aurora[0]); put('Map', v.map.x, v.map.z, 1 / v.map.size, look.lamp[0] * (v.lamp ?? 1)); put('Misc', v.grid || 0, look.creatures[0], look.sun[0], v.wobble ?? .3);
     put('Bolt', ...(v.bolt || [0, 6, -8]), v.flash || 0); put('Screen', 1 / W, 1 / H, 1 / this.shadow.w, 0); put('Shore', v.map.x, v.map.z, 1 / v.map.size, v.hazeFrom ?? 30); put('Disc', ...(v.disc ? vec.unit(v.disc) : moon), v.disc ? 1 : 0);
@@ -1891,11 +1962,11 @@ const island = {
 };
 
 /* ---------- The chart in play: pieces, beam, lanterns, ropes, whale and the storm that closes in. ---------- */
-const spot = i => [i % COLS - 3, (i / COLS | 0) - 4];
-const LANTERNS = 34, EDGE_X = 3.80, EDGE_Z = 4.80, SPEED = 34; // SPEED: squares the light crosses in a second
+const SPEED = 34; // squares the light crosses in a second
+const spot = i => { const { cols, rows } = stage.board; return [i % cols - (cols - 1) / 2, (i / cols | 0) - (rows - 1) / 2]; };
 const lanternAt = k => { // once round the chart, from the top middle, clockwise
-  const w = EDGE_X * 2, h = EDGE_Z * 2; let d = (k + .5) / LANTERNS * (w + h) * 2 + w / 2; d %= (w + h) * 2;
-  if (d < w) return [d - EDGE_X, -EDGE_Z]; d -= w; if (d < h) return [EDGE_X, d - EDGE_Z]; d -= h; if (d < w) return [EDGE_X - d, EDGE_Z]; return [-EDGE_X, EDGE_Z - (d - w)];
+  const [ex, ez] = stage.edge, w = ex * 2, h = ez * 2; let d = (k + .5) / stage.posts * (w + h) * 2 + w / 2; d %= (w + h) * 2;
+  if (d < w) return [d - ex, -ez]; d -= w; if (d < h) return [ex, d - ez]; d -= h; if (d < w) return [ex - d, ez]; return [-ex, ez - (d - w)];
 };
 const SCENERY = { // what stands around the chart in each chapter: model, x, z, turn, size
   harbour: [['isle', -7.6, -6.4, .3, 1.25], ['cottage', -7.9, -6.6, .5, 1.5, .62], ['pine', -7.0, -6.9, 0, 1.5, .62], ['jetty', -6.1, -5.4, -.9, 1.1], ['isle', 7.6, -5.2, 2.2, 1.0], ['cottage', 7.5, -5.4, -.6, 1.3, .5], ['pine', 8.1, -5.1, 1, 1.3, .5], ['bellBuoy', 5.6, 2.2, 0, 1.1], ['isle', 1.2, -8.6, 1.2, 1.1], ['cottage', 1.0, -8.8, .1, 1.35, .55], ['pine', 1.8, -8.7, .4, 1.4, .55], ['pine', .3, -8.6, 2, 1.15, .55], ['rock1', -5.9, 3.7, 1, 1.3], ['tug', -6.6, .6, .8, 1.1], ['rock0', 6.6, 5.6, 2, 1.2]],
@@ -1912,22 +1983,24 @@ const stage = {
   board: null, leans: [], turns: 0, power: 1, left: 1, timed: false, over: '', since: 0, ended: 0, rays: [], hover: -1, focus: -1, hint: -1, whaleK: 0, chapter: 'harbour',
 
   load(level, chapter, kept) {
-    const board = this.board = parse(level);
-    Object.assign(this, { chapter, leans: kept?.leans?.slice() || board.leans.slice(), turns: kept?.turns || 0, over: '', since: 0, ended: 0, left: 1, timed: level.seconds > 0, power: 0, rays: [], hover: -1, hint: -1, out: 0, lamps: Array(LANTERNS).fill(1), quake: [] });
+    const board = this.board = parse(level), { cols, rows } = board;
+    this.edge = [cols / 2 + .3, rows / 2 + .3]; this.posts = Math.round((cols + rows + 1.2) * 1.98); // lanterns around the chart: 34 at its biggest
+    Object.assign(this, { chapter, leans: kept?.leans?.slice() || board.leans.slice(), turns: kept?.turns || 0, over: '', since: 0, ended: 0, left: 1, timed: level.seconds > 0, power: 0, rays: [], hover: -1, hint: -1, out: 0, gate: 0, lamps: Array(this.posts).fill(1), quake: [] });
     this.spin = board.cells.map((p, i) => (p?.lean ? { a: this.leans[i] === '/' ? Math.PI / 4 : -Math.PI / 4, from: 0, at: -9 } : null));
-    this.lit = board.cells.map(() => 0); this.litAt = board.cells.map(() => 1e9); this.warm = board.cells.map(() => 0); this.dimAt = board.cells.map(() => -9);
-    this.born = board.cells.map((_, i) => .15 + hash(i * 3.7) * .25 + ((i / COLS | 0) + i % COLS) * .035);
+    this.lit = board.cells.map(() => 0); this.litAt = board.cells.map(() => 1e9); this.warm = board.cells.map(() => 0); this.dimAt = board.cells.map(() => -9); this.flags = {}; // flags: when a boat with two flags got its red light, and its blue
+    this.born = board.cells.map((_, i) => .15 + hash(i * 3.7) * .25 + ((i / cols | 0) + i % cols) * .035);
     this.kinds = {}; const plain = board.cells.some(p => p?.wants) ? ['sloop', 'trawler', 'dinghy', 'ferry'] : ['tug', 'sloop', 'trawler', 'dinghy', 'ferry'], shift = level.map.length + (level.seconds || 0) + board.taps.reduce((a, b) => a + b, 0);
-    board.boats.forEach((i, n) => { const p = board.cells[i]; this.kinds[i] = p.wants ? ['', 'redBoat', 'blueBoat'][p.wants] : plain[(n + shift) % plain.length]; });
+    board.boats.forEach((i, n) => { const p = board.cells[i]; this.kinds[i] = p.wants ? ['', 'redBoat', 'blueBoat', 'bothBoat'][p.wants] : plain[(n + shift) % plain.length]; });
     this.whaleK = board.whale ? this.turns & 1 : 0; this.whaleY = 1; this.whaleAt = board.whale ? spot(board.whale[this.whaleK]) : null;
     this.ropes = board.groups.map((g, n) => [g, board.cells[g[0]].rope]).filter(([g]) => g.length > 1).map(([g, r]) => ({ group: g, colour: ROPES[(+r - 1) % ROPES.length], line: this.ropeLine(g, +r), jolt: -9 }));
-    this.scenery = SCENERY[chapter]; const rocks = [], rafts = [];
-    board.cells.forEach((p, i) => { if (!p) return; const [x, z] = spot(i); if (p.type === 'rock') rocks.push([x, z, .36]); else if (p.type === 'light') rocks.push([x, z, .43]); else if (p.type === 'fixed') rocks.push([x, z, .40]); else if (p.type !== 'whale') rafts.push([x, z, p.type === 'boat' ? .26 : p.type === 'glass' ? .30 : .36]); });
+    const inward = (v, k) => v - clamp(v / [3.8, 4.8][k], -1, 1) * ([3.8, 4.8][k] - this.edge[k]); // a smaller chart brings the scenery closer
+    this.scenery = SCENERY[chapter].map(([name, x, z, ...more]) => [name, inward(x, 0), inward(z, 1), ...more]); const rocks = [], rafts = [];
+    board.cells.forEach((p, i) => { if (!p) return; const [x, z] = spot(i); if (p.type === 'rock') rocks.push([x, z, .36]); else if (p.type === 'light') rocks.push([x, z, .43]); else if (p.type === 'fixed') rocks.push([x, z, .40]); else if (p.type === 'seal') rocks.push([x, z, .38]); else if (p.type === 'shutter') rocks.push([x, z, .36]); else if (p.type !== 'whale') rafts.push([x, z, p.type === 'boat' ? .26 : p.type === 'glass' || p.type === 'bell' ? .30 : .36]); });
     for (const [name, x, z, , size] of this.scenery) { if (SOLID[name]) { rocks.push([x, z, SOLID[name] * size]); if (name === 'isle') rocks.push([x + .9 * size, z + .4, .45 * size]); } else if (DRIFTS[name]) rafts.push([x, z, .24 * size]); }
     world.scene = 'board'; world.storm = 0; world.paintShore(rocks, rafts, 0, 0, 18); island.shored = false;
     world.mood(chapter, 0);
     this.clouds = Array.from({ length: 128 }, (_, k) => ({ a: (k + hash(k) * .8) / 128 * TAU * 3, lane: k % 3, far: hash(k + 40) * 1.1, y: hash(k + 80), size: .8 + hash(k + 120) * .9, seed: hash(k + 7) }));
-    this.beam = trace(board, this.leans, this.turns); this.follow(this.beam, -1, .85);
+    this.beam = trace(board, this.leans, this.turns); this.follow(this.beam, false, .85);
   },
   ropeLine(group, r) { // corks on a slack line from raft to raft
     const pts = [];
@@ -1939,35 +2012,43 @@ const stage = {
   },
 
   /* The beam as something that travels: new stretches grow, old ones fade */
-  follow(beam, from, wait = 0) {
-    const now = world.now, keyOf = r => `${r.x0},${r.y0},${r.dir},${r.tint}`, old = new Map(this.rays.filter(r => !r.gone).map(r => [r.key, r])), fresh = [];
+  follow(beam, wasOpen, wait = 0) {
+    const { board } = this, now = world.now, keyOf = r => `${r.x0},${r.y0},${r.dir},${r.tint}`, old = new Map(this.rays.filter(r => !r.gone).map(r => [r.key, r])), fresh = [], longer = [];
     for (const r of beam.runs) {
       const key = keyOf(r), long = Math.abs(r.x1 - r.x0) + Math.abs(r.y1 - r.y0), was = old.get(key);
-      if (was) { old.delete(key); if (was.long !== long || was.end !== r.end) { was.head = Math.min(was.head, long); was.wait = 0; } Object.assign(was, { long, end: r.end, x1: r.x1, y1: r.y1, far: r.far }); }
+      if (was) { old.delete(key); if (was.long !== long || was.end !== r.end) { was.head = Math.min(was.head, long); was.wait = 0; longer.push(was); } Object.assign(was, { long, end: r.end, x1: r.x1, y1: r.y1, far: r.far }); }
       else fresh.push({ key, ...r, long, head: 0, tail: 0, strength: 1, gone: 0 });
     }
     for (const r of old.values()) r.gone = now + 1e-6;
     const first = Math.min(...fresh.map(r => r.far)); for (const r of fresh) { r.wait = wait + (still.matches ? 0 : (r.far - first) / SPEED); this.rays.push(r); }
-    // when does the light get to each boat?
-    const board = this.board;
-    for (const i of board.boats) {
-      if (!beam.lit.has(i)) { this.litAt[i] = 1e9; continue; }
-      if (this.litAt[i] < 1e8) continue;
-      let soon = 0; const x = i % COLS, y = i / COLS | 0;
-      for (const r of this.rays) { if (r.gone) continue; const d = (x - r.x0) * DX[r.dir] + (y - r.y0) * DY[r.dir], aside = Math.abs((x - r.x0) * DY[r.dir]) + Math.abs((y - r.y0) * DX[r.dir]); if (!aside && d > 0 && d <= r.long && (!board.cells[i].wants || board.cells[i].wants === r.tint)) soon = Math.max(soon, still.matches ? 0 : (r.wait || 0) + Math.max(0, d - r.head) / SPEED); }
-      this.litAt[i] = now + soon;
+    const arrives = (i, tint) => { // how long until the light, or light of one colour, gets to a square
+      let soon = 1e9; const x = i % board.cols, y = i / board.cols | 0;
+      for (const r of this.rays) { if (r.gone || (tint && r.tint !== tint)) continue; const d = (x - r.x0) * DX[r.dir] + (y - r.y0) * DY[r.dir], aside = Math.abs((x - r.x0) * DY[r.dir]) + Math.abs((y - r.y0) * DX[r.dir]); if (!aside && d > 0 && d <= r.long) soon = Math.min(soon, still.matches ? 0 : Math.max(0, r.wait || 0) + Math.max(0, d - r.head) / SPEED); }
+      return soon > 1e8 ? 0 : soon;
+    }, reach = (i, on, soon) => { if (!on) this.litAt[i] = 1e9; else if (this.litAt[i] > 1e8) this.litAt[i] = now + soon(); };
+    for (const i of board.bells) reach(i, beam.rung.has(i), () => arrives(i));
+    if (beam.open && !wasOpen && !still.matches) { // the bell rings, the shutter goes down, and only then does the light behind it set off
+      const hold = Math.min(...board.bells.map(i => this.litAt[i])) - now + .16, shut = new Set(shine(board, this.leans, this.turns, false).runs.map(keyOf));
+      for (const r of longer) if (board.shutters.some(i => { const x = i % board.cols, y = i / board.cols | 0, d = (x - r.x0) * DX[r.dir] + (y - r.y0) * DY[r.dir]; return d > 0 && d < r.long && x === r.x0 + DX[r.dir] * d && y === r.y0 + DY[r.dir] * d; })) r.wait = hold;
+      for (const r of fresh) if (!shut.has(r.key)) r.wait += hold;
     }
-    for (const i of beam.dim) this.dimAt[i] = now;
+    for (const i of board.seals) reach(i, beam.awake.has(i), () => arrives(i));
+    for (const i of board.boats) {
+      const { wants } = board.cells[i], got = beam.got.get(i) >> 1;
+      if (wants === 3) this.flags[i] = [1, 2].map((tint, k) => (got & tint ? Math.min(this.flags[i]?.[k] ?? 1e9, now + arrives(i, tint)) : 1e9));
+      reach(i, beam.lit.has(i), () => (wants === 3 ? Math.max(...this.flags[i]) - now : arrives(i, wants)));
+      if (beam.dim.has(i) && wants !== 3) this.dimAt[i] = now;
+    }
   },
   flip(i) { // turn a mirror, and everything roped to it; returns the boats that just got light
-    const { board } = this, group = board.groups.find(g => g.includes(i)), before = this.beam.lit, now = world.now;
+    const { board } = this, group = board.groups.find(g => g.includes(i)), before = this.beam, now = world.now;
     for (const j of group) { this.leans[j] = flipLean(this.leans[j]); const s = this.spin[j]; s.from = this.shown(j); s.a += Math.PI / 2; s.at = now + (j === i || still.matches ? 0 : .05); }
     this.turns++;
     if (board.whale) { this.whaleK = this.turns & 1; }
     for (const r of this.ropes) if (r.group === group) { r.jolt = now; r.tap = group.indexOf(i); }
-    this.beam = trace(board, this.leans, this.turns); this.follow(this.beam, i);
+    this.beam = trace(board, this.leans, this.turns); this.follow(this.beam, before.open);
     const [x, z] = spot(i); if (!still.matches) { this.quake.push({ x, z, at: now }); world.splash(x, z, .5); }
-    return [...this.beam.lit].filter(b => !before.has(b));
+    return [...this.beam.lit].filter(b => !before.lit.has(b));
   },
   shown(i) { const s = this.spin[i], k = still.matches ? 1 : (world.now - s.at) / .26; return k >= 1 || s.at < 0 ? s.a : lerp(s.from, s.a, k <= 0 ? 0 : backOut(k)); },
 
@@ -1977,11 +2058,12 @@ const stage = {
     this.power = this.over === 'lose' ? Math.max(0, this.power - dt * 2.6) : damp(this.power, 1, 5, dt);
     for (const r of this.rays) { if (r.gone) r.strength -= dt * 9; else if ((r.wait -= dt) <= 0) r.head = still.matches ? r.long : Math.min(r.long, r.head + SPEED * dt); }
     this.rays = this.rays.filter(r => r.strength > 0);
-    const hot = new Set(); for (const r of this.rays) if (!r.gone && r.head > 0) { hot.add(r.y0 * COLS + r.x0); if (r.head >= r.long && r.end !== 'edge') hot.add(r.y1 * COLS + r.x1); }
-    this.board.cells.forEach((p, i) => { if (!p) return; const on = p.type === 'boat' ? world.now >= this.litAt[i] && this.over !== 'lose' : hot.has(i); this.warm[i] = still.matches ? +on : damp(this.warm[i], on ? this.power : 0, on ? 16 : 9, dt); });
+    const hot = new Set(); for (const r of this.rays) if (!r.gone && r.head > 0) { hot.add(r.y0 * this.board.cols + r.x0); if (r.head >= r.long && r.end !== 'edge') hot.add(r.y1 * this.board.cols + r.x1); }
+    this.board.cells.forEach((p, i) => { if (!p) return; const on = p.type === 'boat' || p.type === 'seal' || p.type === 'bell' ? world.now >= this.litAt[i] && this.over !== 'lose' : hot.has(i); this.warm[i] = still.matches ? +on : damp(this.warm[i], on ? this.power : 0, on ? 16 : 9, dt); });
+    const rung = this.beam.open && this.over !== 'lose' && this.board.bells.some(i => world.now >= this.litAt[i]); this.gate = still.matches ? +rung : damp(this.gate, +rung, 11, dt);
     // the clock: one lantern after another
-    const lamps = this.over === 'win' ? LANTERNS * 2 : this.over === 'lose' ? 0 : this.timed ? this.left * LANTERNS : LANTERNS;
-    for (let k = 0; k < LANTERNS; k++) this.lamps[k] = damp(this.lamps[k], clamp(lamps - (LANTERNS - 1 - k)), this.over === 'win' ? 5 : 9, dt);
+    const { posts } = this, lamps = this.over === 'win' ? posts * 2 : this.over === 'lose' ? 0 : this.timed ? this.left * posts : posts;
+    for (let k = 0; k < posts; k++) this.lamps[k] = damp(this.lamps[k], clamp(lamps - (posts - 1 - k)), this.over === 'win' ? 5 : 9, dt);
     if (this.board.whale) {
       const goal = spot(this.board.whale[this.whaleK]), d = Math.hypot(goal[0] - this.whaleAt[0], goal[1] - this.whaleAt[1]);
       if (still.matches) { this.whaleAt = goal; this.whaleY = 1; }
@@ -2009,9 +2091,22 @@ const stage = {
         gfx.put(kind, x, y, z, { yaw, pitch: f.pitch * swell + hop(i) * .4, roll: f.roll * swell, glow: .06 + hot * 1.15, seed: i, size: 1 + .05 * hot });
         const c = Math.cos(yaw), s = -Math.sin(yaw), on = hot > .5, sx = kind === 'dinghy' ? -.05 : kind === 'tug' ? .18 : kind === 'ferry' ? .30 : kind === 'trawler' ? -.02 : -.22, sz = kind === 'sloop' ? .07 : 0;
         gfx.put(on ? 'cheer' : 'sailor', x + c * sx - s * sz, y + .125 + (on && !still.matches ? Math.abs(Math.sin(now * 7 + i)) * .05 : 0), z + s * sx + c * sz, { yaw: yaw + (on ? Math.sin(now * 5 + i) * .5 : 0), size: 1.15 });
-        if (hot > .01) { const tint = p.wants ? TINT[p.wants] : TINT[0]; gfx.pool(x, z, x, z, tint.map(v => Math.min(1, v * .85 + .04) * hot), .72); gfx.spark(x, .42 + y, z, 1.2, tint, .30 * hot); }
+        if (hot > .01) { const tint = p.wants === 3 ? [.72, .30, .82] : TINT[p.wants | 0]; gfx.pool(x, z, x, z, tint.map(v => Math.min(1, v * .85 + .04) * hot), .72); gfx.spark(x, .42 + y, z, 1.2, tint, .30 * hot); }
+        if (p.wants === 3) [1, 2].forEach((tint, k) => { // a lamp at each end, so it is plain which light is still missing
+          const got = now >= (this.flags[i]?.[k] ?? 1e9) && this.over !== 'lose' ? 1 : 0, e = k ? -.37 : .38; gfx.put(k ? 'blueLamp' : 'redLamp', x + c * e, y + .27, z + s * e, { glow: .10 + got * 1.2, size: 1 + got * .25 }); if (got) gfx.spark(x + c * e, y + .30, z + s * e, .62, TINT[tint], 1.1 + .1 * Math.sin(now * 9));
+        });
         const ring = (now - this.litAt[i]) / .8; if (ring > 0 && ring < 1 && !still.matches) gfx.put('halo', x, .06, z, { size: .7 + 1.9 * easeOut(ring), glow: 2.2 * (1 - ring) ** 1.5 });
         const no = (now - this.dimAt[i]) / .5; if (no > 0 && no < 1 && !still.matches) gfx.spark(x, .7, z, .5 + no * .4, TINT[p.wants || 0], 1.4 * (1 - no), 2);
+      } else if (p.type === 'seal') { // asleep it breathes, and letters drift up; in the light it sits up
+        const up = hot > .5, yaw = (hash(i + 1) < .5 ? .35 : Math.PI - .35), breath = still.matches ? 0 : Math.sin(t * 1.5 + i) * .03, since = now - this.litAt[i];
+        gfx.put('skerry', x, y0, z, { yaw: hash(i) * TAU }); gfx.put(up ? 'sealAwake' : 'sealAsleep', x, y0 + .115 + (up && !still.matches ? Math.max(0, .1 - Math.abs(since - .1)) * .8 : 0), z, { yaw, size: 1.22 + breath * .5, tall: 1 + breath });
+        if (up) { gfx.put('bang', x, y0 + .74 + (still.matches ? 0 : Math.abs(Math.sin(now * 5)) * .06), z - .05, { glow: 1 }); gfx.pool(x, z, x, z, [.62 * hot, .20 * hot, .10 * hot], .62); gfx.put('halo', x, y0 + .12, z, { size: 1 + .05 * Math.sin(now * 6), glow: .9 }); }
+        else if (this.over !== 'win' || this.ended < 1) for (let k = 0; k < 3; k++) { const a = still.matches ? .25 + k * .3 : (t * .22 + k / 3 + hash(i)) % 1; gfx.put('zed', x + .16 + a * .16 + Math.sin(a * 5 + i) * .04, y0 + .34 + a * .55, z - .06 - a * .10, { size: smooth(0, .18, a) * smooth(1, .72, a) * (.75 + a * .5) + .001, glow: 1 }); }
+      } else if (p.type === 'bell') {
+        const f = world.afloat(x, z, 0, .3), swing = still.matches ? 0 : Math.sin(now * 7) * .42 * hot + f.roll; gfx.put('bellFloat', x, y0 + f.y, z, { pitch: f.pitch * .5, roll: f.roll * .5 }); gfx.put('bell', x, y0 + f.y + .97, z, { roll: swing, glow: .05 + hot * 1.1 });
+        gfx.pool(x, z, x, z, [.85 * hot + .05, .58 * hot + .03, .18 * hot + .01], .6); if (hot > .01) { gfx.spark(x, .70, z, 1.15, [1, .78, .35], .55 * hot); const ring = still.matches ? 1 : ((now - this.litAt[i]) / 1.1) % 1; if (ring > 0 && ring < 1 && now - this.litAt[i] < 3.4) gfx.put('halo', x, .10, z, { size: .7 + 1.1 * easeOut(ring), glow: 1.3 * (1 - ring) * hot }); }
+      } else if (p.type === 'shutter') { // a drum on the way of the light, that sinks while the bell rings
+        gfx.put('sluice', x, y0, z); if (this.gate < .98) gfx.put('drum', x, y0 - this.gate * .92, z, { yaw: 0 }); gfx.pool(x, z, x, z, [.30, .22, .08], .35 + this.gate * .15);
       } else if (p.type === 'glass') {
         const f = world.afloat(x, z, 0, .3), tint = TINT[p.tint]; gfx.put('ringFloat', x, y0 + f.y, z, { pitch: f.pitch * .6, roll: f.roll * .6 }); gfx.put(p.tint === 1 ? 'redGlass' : 'blueGlass', x, y0 + f.y * .4, z, { glow: .12 + hot * 1.5 });
         gfx.pool(x, z, x, z, tint.map(v => v * (.10 + .75 * hot)), .5); if (hot > .01) gfx.spark(x, .52, z, 1.0, tint, .75 * hot);
@@ -2035,7 +2130,7 @@ const stage = {
       const [x, z] = this.whaleAt, up = easeInOut(this.whaleY) * clamp((this.since - .5) * 2), b = Math.sin(t * 1.4) * .03; if (up > .02) gfx.put('whale', x, -1.15 + up * 1.15 + b, z, { yaw: (this.whaleYaw ?? .5), pitch: (1 - up) * -.7 + Math.sin(t * .9) * .04, size: .86 });
     }
     // Lanterns
-    for (let k = 0; k < LANTERNS; k++) {
+    for (let k = 0; k < this.posts; k++) {
       const [x, z] = lanternAt(k), f = world.afloat(x, z, 0, .16), on = this.lamps[k] * (.9 + .1 * Math.sin(t * 7 + k * 2.3)) * clamp((this.since - .3 - k * .012) * 3), low = this.timed && this.left < .2 && !this.over ? .75 + .25 * Math.sin(now * 8) : 1;
       gfx.put('lantern', x, f.y, z, { pitch: f.pitch * 1.6, roll: f.roll * 1.6, glow: on * low }); if (on > .02) { gfx.spark(x, .27 + f.y, z, .30, [1, .78, .40], .8 * on * low); gfx.pool(x, z, x, z, [.62 * on * low, .44 * on * low, .18 * on * low], .30); }
     }
@@ -2046,19 +2141,19 @@ const stage = {
     }
     this.drawRays(); this.drawStorm(t);
     if (world.storm < .3 && this.over !== 'lose') for (let k = 0; k < 3; k++) { const a = t * .2 + k * 2.1, r = 5.4 + k * .8; gfx.put('gull', Math.cos(a) * r, 2.6 + k * .4, Math.sin(a) * r * 1.1 - 1, { yaw: -a - Math.PI / 2, roll: .25, seed: hash(k), size: 1.05 }); }
-    return { map: { x: 0, z: 0, size: 18 }, shade: { x: 0, z: -.5, size: 8.6 }, hazeFrom: 34, wobble: .16, near: 2, lamp: .85, grid: .5 * clamp(this.since * 1.4) * (this.over === 'lose' ? this.power : 1) };
+    return { map: { x: 0, z: 0, size: 18 }, shade: { x: 0, z: -.5, size: 8.6 }, hazeFrom: 34, wobble: .16, near: 2, lamp: .85, grid: .5 * clamp(this.since * 1.4) * (this.over === 'lose' ? this.power : 1), chart: [this.board.cols / 2, this.board.rows / 2] };
   },
   drawRays() {
     const now = world.now;
     for (const r of this.rays) {
       if (r.head <= 0) continue;
-      const dx = DX[r.dir], dz = DY[r.dir], x0 = r.x0 - 3, z0 = r.y0 - 4, cut = r.end === 'rock' ? .28 : r.end === 'whale' ? .34 : r.end === 'light' ? .14 : 0, start = this.board.cells[r.y0 * COLS + r.x0]?.type === 'light' ? .16 : 0;
+      const dx = DX[r.dir], dz = DY[r.dir], x0 = r.x0 - (this.board.cols - 1) / 2, z0 = r.y0 - (this.board.rows - 1) / 2, cut = r.end === 'rock' ? .28 : r.end === 'shutter' ? .33 : r.end === 'whale' ? .34 : r.end === 'light' ? .14 : 0, start = this.board.cells[r.y0 * this.board.cols + r.x0]?.type === 'light' ? .16 : 0;
       const whole = r.head >= r.long, out = whole && r.end === 'edge', long = out ? r.long + 3.4 : r.head - (whole ? cut : 0), k = r.strength * this.power, tint = TINT[r.tint];
       if (long <= start) continue;
       const a = [x0 + dx * start, BEAM, z0 + dz * start], b = [x0 + dx * long, BEAM, z0 + dz * long];
       gfx.beam(a, b, tint, 1.05 * k * (r.tint ? 1.4 : 1), { width: .16, fade: out ? 1 : 0, white: r.tint ? .22 : .55, along: r.far + start, seed: r.x0 * .37 + r.y0 * .71 });
       gfx.pool(a[0], a[2], x0 + dx * Math.min(long, r.long + .4), z0 + dz * Math.min(long, r.long + .4), tint.map(v => Math.min(1, v * .72) * k), .46);
-      if (whole && (r.end === 'rock' || r.end === 'whale') && !r.gone) { gfx.spark(b[0], BEAM, b[2], .42 + .05 * Math.sin(now * 13 + r.x1), tint, .8 * k); if (Math.random() < .16 && !still.matches) world.bit({ x: b[0], y: BEAM, z: b[2], vx: -dx * .6 + (Math.random() - .5), vz: -dz * .6 + (Math.random() - .5), vy: .5 + Math.random() * .6, fall: 1.8, life: .5, size: .045, colour: tint, strength: 1.6, kind: 1 }); }
+      if (whole && (r.end === 'rock' || r.end === 'whale' || r.end === 'shutter') && !r.gone) { gfx.spark(b[0], BEAM, b[2], .42 + .05 * Math.sin(now * 13 + r.x1), tint, .8 * k); if (Math.random() < .16 && !still.matches) world.bit({ x: b[0], y: BEAM, z: b[2], vx: -dx * .6 + (Math.random() - .5), vz: -dz * .6 + (Math.random() - .5), vy: .5 + Math.random() * .6, fall: 1.8, life: .5, size: .045, colour: tint, strength: 1.6, kind: 1 }); }
       if (!whole) gfx.spark(b[0], BEAM, b[2], .5, tint, 1.6 * k);
     }
   },
@@ -2066,15 +2161,15 @@ const stage = {
     if (!this.timed && this.over !== 'lose') return;
     const s = world.storm, shut = this.over === 'lose' ? easeInOut(clamp(this.ended / 1.5)) : 0, open = this.over === 'win' ? easeOut(clamp(this.ended / 2.5)) : 0, start = clamp((this.since - .2) / 1.6);
     for (const c of this.clouds) {
-      const gap = lerp(5.6, 1.75, s) + c.lane * .95 + c.far + open * 7 + (1 - easeOut(start)) * 5, a = c.a + t * .012 * (c.lane - 1.4), cs = Math.cos(a), sn = Math.sin(a), k = Math.max(Math.abs(cs) / EDGE_X, Math.abs(sn) / EDGE_Z), e = lerp(1 / k, Math.hypot(cs * EDGE_X, sn * EDGE_Z), .55), far = (e + gap) * lerp(1, Math.sqrt(c.seed), shut);
+      const gap = lerp(5.6, 1.75, s) + c.lane * .95 + c.far + open * 7 + (1 - easeOut(start)) * 5, a = c.a + t * .012 * (c.lane - 1.4), cs = Math.cos(a), sn = Math.sin(a), [ex, ez] = this.edge, k = Math.max(Math.abs(cs) / ex, Math.abs(sn) / ez), e = lerp(1 / k, Math.hypot(cs * ex, sn * ez), .55), far = (e + gap) * lerp(1, Math.sqrt(c.seed), shut);
       const x = cs * far, z = sn * far, size = c.size * (.72 + .5 * s) * (1 + shut * .9); if (Math.abs(x) > 17 || z < -19 || z > 12) continue;
       gfx.put('puff', x, lerp(.05, .55, c.y) + shut * (.6 + c.seed) + Math.sin(t * .5 + c.a * 3) * .06, z, { size, tall: .78, yaw: c.a * 5 + t * .02, seed: c.seed });
     }
   },
   // The closest view that keeps the whole chart inside a box on the page
   frame(W, H, box) {
-    const tall = box.w / box.h < .95, pitch = tall ? lerp(1.13, 1.02, smooth(.55, .95, box.w / box.h)) : .98, fov = tall ? .50 : .46, aim = [0, 0, -.1], x = EDGE_X + .16, z = EDGE_Z + .16;
-    const pts = [[-x, 0, -z], [x, 0, -z], [-x, 0, z], [x, 0, z], [-3.4, .8, -4.2], [3.4, .8, -4.2]]; let lo = 6, hi = 90, view = null;
+    const tall = box.w / box.h < .95, pitch = tall ? lerp(1.13, 1.02, smooth(.55, .95, box.w / box.h)) : .98, fov = tall ? .50 : .46, aim = [0, 0, -.1], [ex, ez] = this.edge, x = ex + .16, z = ez + .16;
+    const pts = [[-x, 0, -z], [x, 0, -z], [-x, 0, z], [x, 0, z], [.4 - ex, .8, .6 - ez], [ex - .4, .8, .6 - ez]]; let lo = 5, hi = 90, view = null;
     for (let n = 0; n < 26; n++) {
       const far = (lo + hi) / 2, eye = [0, aim[1] + Math.sin(pitch) * far, aim[2] + Math.cos(pitch) * far], VP = M4.mul(M4.persp(fov, W / H, .5, 200), M4.look(eye, aim)), q = pts.map(p => M4.point(VP, ...p)), l = Math.min(...q.map(p => p[0])), r = Math.max(...q.map(p => p[0])), b = Math.min(...q.map(p => p[1])), u = Math.max(...q.map(p => p[1]));
       if ((r - l) / 2 * W <= box.w && (u - b) / 2 * H <= box.h) { hi = far; view = { eye, at: aim, fov, sx: ((box.x + box.w / 2) / W * 2 - 1) - (l + r) / 2, sy: (1 - (box.y + box.h / 2) / H * 2) - (b + u) / 2, far, pitch }; } else lo = far;
@@ -2379,7 +2474,7 @@ function levelOpen(level) { // three unfinished levels to choose from, so nobody
 }
 const upNext = (from = 0) => LEVELS.slice(from).find(l => !starsOf(l) && levelOpen(l)) || LEVELS.find(l => !starsOf(l) && levelOpen(l));
 
-const game = { screen: 'load', mode: 'story', level: null, clock: 0, whole: 0, helped: false, losses: 0, won: false, paused: false, page: 0, night: 0, next: 0, flashes: 0 };
+const game = { screen: 'load', mode: 'story', level: null, clock: 0, whole: 0, helped: false, losses: 0, won: false, paused: false, asked: 0, rest: 0, page: 0, night: 0, next: 0, flashes: 0 };
 let byKey = false, cardGo = null, cardMore = null, cardBack = null, soon = [], turning = 0;
 
 const say = text => { $('say').textContent = text; };
@@ -2436,9 +2531,9 @@ function turnTo(c) {
 /* ---------- A level ---------- */
 const place = level => level.at || CHAPTERS[level.chapter].id;
 function begin(level, mode = 'story', kept) {
-  const mirrored = game.level === level; if (!mirrored) game.losses = 0;
+  if (game.level !== level) Object.assign(game, { losses: 0, asked: 0, rest: 0 }); // starting the same level again doesn't make the old keeper think faster
   Object.assign(game, { level, mode, helped: !!kept?.helped, won: false, wins: null, next: 3, whole: mode === 'watch' ? WATCH : level.seconds }); if (mode !== 'watch') game.clock = kept?.clock ?? level.seconds;
-  stage.load(level, place(level), kept); stage.timed = timed(); stage.left = game.whole ? clamp(game.clock / game.whole) : 1; game.lamps = Math.ceil(stage.left * LANTERNS); camera.key = '';
+  stage.load(level, place(level), kept); stage.timed = timed(); stage.left = game.whole ? clamp(game.clock / game.whole) : 1; game.lamps = Math.ceil(stage.left * stage.posts); camera.key = '';
   $('levelChapter').textContent = mode === 'story' ? `${CHAPTERS[level.chapter].name}, ${level.n + 1}` : mode === 'daily' ? 'Tonight’s storm' : 'The long watch'; $('levelName').textContent = level.name; $('hint').textContent = level.hint;
   $('board').innerHTML = stage.board.taps.map(i => `<button type="button" data-i="${i}"></button>`).join(''); stage.board.taps.forEach(name);
   $('ask').hidden = mode === 'watch'; $('game').classList.remove('home'); count(); tickClock(true); show('game'); sound.full = null; sound.muffle(false); sound.play(place(level));
@@ -2448,22 +2543,28 @@ function begin(level, mode = 'story', kept) {
 }
 const play = (level, mode) => through(() => begin(level, mode));
 const timed = () => game.whole > 0 && (!progress.calm || game.mode === 'watch');
+const where = i => `column ${i % stage.board.cols + 1}, row ${(i / stage.board.cols | 0) + 1}`;
 function name(i) { // what a screen reader says about a mirror
   const p = stage.board.cells[i], b = $('board').querySelector(`[data-i="${i}"]`); if (!b) return;
-  b.setAttribute('aria-label', `${p.type === 'splitter' ? 'Green glass' : 'Mirror'}, column ${i % COLS + 1}, row ${(i / COLS | 0) + 1}, leaning ${stage.leans[i] === '/' ? 'right' : 'left'}${p.rope ? `, on rope ${p.rope}` : ''}`);
+  b.setAttribute('aria-label', `${p.type === 'splitter' ? 'Green glass' : 'Mirror'}, ${where(i)}, leaning ${stage.leans[i] === '/' ? 'right' : 'left'}${p.rope ? `, on rope ${p.rope}` : ''}`);
 }
 function count() { const { turns } = stage; $('turns').textContent = turns ? plural(turns, 'turn') : ''; }
 
 function turn(i) { // a mirror turns: the beam changes on this very tap
   if (game.screen !== 'game' || game.won || stage.over || game.paused) return;
-  const { board } = stage, x = i % COLS - 3, before = stage.beam, group = board.groups.find(g => g.includes(i));
+  const { board } = stage, x = spot(i)[0], before = stage.beam, group = board.groups.find(g => g.includes(i));
   const fresh = stage.flip(i), beam = stage.beam; stage.hint = -1; count(); group.forEach(name);
-  sound.turn(i / COLS | 0, x, group.length > 1); if (board.whale) sound.whale(spot(board.whale[stage.whaleK])[0]);
-  if (allLit(board, beam)) return win();
-  fresh.forEach((b, k) => sound.lit(beam.lit.size - fresh.length + k, b % COLS - 3, Math.max(0, stage.litAt[b] - world.now)));
-  for (const b of beam.dim) if (!before.dim.has(b)) sound.wrong(b % COLS - 3, .1);
-  if (beam.lit.size !== before.lit.size) say(`${beam.lit.size} of ${plural(board.boats.length, 'boat')} lit`);
+  sound.turn(i / board.cols | 0, x, group.length > 1); if (board.whale) sound.whale(spot(board.whale[stage.whaleK])[0]);
+  if (allHome(board, beam)) return win();
+  const at = j => spot(j)[0], due = j => Math.max(0, stage.litAt[j] - world.now), news = [], half = j => board.cells[j].wants === 3; // half: a boat with two flags
+  if (beam.lit.size !== before.lit.size) news.push(`${beam.lit.size} of ${plural(board.boats.length, 'boat')} lit`);
+  fresh.forEach((j, k) => sound.lit(beam.lit.size - fresh.length + k, at(j), due(j)));
+  for (const j of beam.dim) if (!half(j)) { if (!before.dim.has(j)) sound.wrong(at(j), .1); } else if (bits(beam.got.get(j) >> 1) > bits(before.got.get(j) >> 1)) { sound.sing('glass', ladder(sound.now().tones, 72, 90)[1], { vol: .6, wait: .1, pan: at(j) / 5 }); news.push('The boat with two flags has one of its lights'); }
+  for (const j of beam.awake) if (!before.awake.has(j)) { sound.wrong(at(j), due(j)); sound.splash(.16, at(j)); news.push('A seal is awake'); }
+  if (beam.open !== before.open) { const j = board.shutters[0]; if (beam.open) for (const k of [0, 1, 2]) sound.hit('bell', { vol: .24 - k * .05, rate: .5, wet: .6, pan: at(board.bells[0]) / 5, wait: due(board.bells[0]) + k * .42 }); sound.hit('clack', { vol: .3, rate: .5, pan: at(j) / 5, wait: beam.open ? due(board.bells[0]) + .12 : 0 }); news.push(beam.open ? 'The bell rings and the shutter opens' : 'The shutter is closed again'); }
+  tell(board.boats.every(j => beam.lit.has(j)) ? 'Every boat has light, but a seal is awake. It needs the dark.' : ''); if (news.length) say(news.join('. '));
 }
+const tell = text => { text ||= game.level.hint; if ($('hint').textContent !== text) $('hint').textContent = text; }; // under the chart: the level's own hint, unless there is something to say
 const safeText = n => (n === 1 ? 'The boat is safe' : n === 2 ? 'Both boats are safe' : `All ${['three', 'four', 'five', 'six', 'seven'][n - 3] || n} boats are safe`);
 
 function win() {
@@ -2503,13 +2604,16 @@ function rocket(x, z) { // a flare from a boat that made it
   world.bit({ x, y: .4, z, vx: (Math.random() - .5) * .7, vz: (Math.random() - .5) * .5, vy: 4.4 + Math.random() * .7, fall: 3.4, life: .85, size: .10, colour: c, strength: 3, trail: true, done: b => { world.burst(b.x, b.y, b.z, c); sound.hit('puff', { vol: .16, rate: .5, pan: x / 5, wet: .6 }); } });
 }
 
-/* Help: the shortest way from here, one mirror at a time */
+/* Help: one mirror on the shortest way from here. After that the old keeper needs a while, and longer every time, so asking is never the quick way through. */
+const REST = [30, 45, 60];
 function hint() {
-  if (game.won || stage.over || game.paused) return; const { board, leans, beam } = stage; game.wins ??= solve(game.level).wins;
+  if (game.won || stage.over || game.paused || stage.hint >= 0) return; const { board, leans, beam } = stage, wait = Math.ceil(game.rest - world.now);
+  if (wait > 0) { const text = `The old keeper is thinking. Ask again in ${plural(wait, 'second')}.`; tell(text); say(text); return sound.stuck(0); }
+  game.wins ??= solve(game.level).wins;
   const here = board.groups.reduce((sum, g, k) => sum | (leans[g[0]] !== board.leans[g[0]]) << k, 0), best = game.wins.reduce((a, b) => (bits(b ^ here) < bits(a ^ here) ? b : a)) ^ here;
-  const far = i => Math.min(99, ...beam.runs.filter(r => r.y1 * COLS + r.x1 === i).map(r => r.far)), all = board.groups.filter((_, k) => best >> k & 1).flatMap(g => g).sort((a, b) => far(a) - far(b));
-  stage.hint = all[0]; $('hint').textContent = `Turn the mirror under the arrow. ${bits(best) === 1 ? 'That’s the last one.' : `${bits(best)} turns to go.`}${game.helped ? '' : ' With help, this level only earns the Safe star.'}`; game.helped = true; sound.sing('glass', ladder(sound.now().tones, 76, 95)[1], { vol: .8 });
-  const i = all[0]; say(`Try the mirror in column ${i % COLS + 1}, row ${(i / COLS | 0) + 1}`);
+  const far = i => Math.min(99, ...beam.runs.filter(r => r.y1 * board.cols + r.x1 === i).map(r => r.far)), i = board.groups.filter((_, k) => best >> k & 1).flatMap(g => g).sort((a, b) => far(a) - far(b))[0];
+  stage.hint = i; tell(`Turn the mirror under the arrow.${game.helped ? '' : ' With help, this level only earns the Safe star.'}`); game.helped = true; game.rest = world.now + REST[Math.min(game.asked++, REST.length - 1)];
+  sound.sing('glass', ladder(sound.now().tones, 76, 95)[1], { vol: .8 }); say(`Try the mirror in ${where(i)}`);
 }
 
 /* ---------- Tonight's Storm: one level a day, the same for everybody ---------- */
@@ -2566,7 +2670,7 @@ function tickClock(force) {
 function weather(dt) { // the clock runs, lanterns go out, thunder comes closer
   if (game.won || stage.over || !stage.timed || stage.since < 1.2) return;
   game.clock = Math.max(0, game.clock - dt); stage.left = clamp(game.clock / game.whole); tickClock();
-  const lamps = Math.ceil(stage.left * LANTERNS); if (lamps < game.lamps) sound.lantern(lanternAt(LANTERNS - 1 - lamps)[0]); game.lamps = lamps;
+  const lamps = Math.ceil(stage.left * stage.posts); if (lamps < game.lamps) sound.lantern(lanternAt(stage.posts - 1 - lamps)[0]); game.lamps = lamps;
   if (!game.clock) return lose();
   const near = 1 - stage.left; if (near > .6 && (game.next -= dt) < 0) { game.next = lerp(8, 2.8, (near - .6) / .4) * (.8 + Math.random() * .5); world.strike(.25 + near * .4); sound.thunder(near); }
 }
@@ -2604,7 +2708,7 @@ function step(dt) {
   if (game.paused) return;
   world.now += dt; world.flash = Math.max(0, world.flash - dt * 3); world.shake = Math.max(0, world.shake - dt * 2.4); world.stepBits(dt);
   for (const s of soon.slice()) if ((s.seconds -= dt) <= 0) { soon.splice(soon.indexOf(s), 1); s.run(); }
-  if (world.scene === 'island') island.step(dt); else { weather(dt); stage.step(dt); if (stage.board.whale && stage.spout > game.spout && !game.won) sound.spout(stage.whaleAt[0]); game.spout = stage.spout; }
+  if (world.scene === 'island') island.step(dt); else { weather(dt); stage.step(dt); if (stage.board.whale && stage.spout > game.spout && !game.won) sound.spout(stage.whaleAt[0]); game.spout = stage.spout; $('ask').classList.toggle('rest', world.now < game.rest); }
 }
 function draw() {
   if (!gfx.ok) return; gfx.size(); gfx.clear(); const W = innerWidth, H = innerHeight, board = world.scene === 'board', away = !$('sheet').hidden || (!$('card').hidden && (stage.over !== 'win' || (H < 541 && W > H))); let view;
@@ -2623,14 +2727,14 @@ function under(X, Y) { // the mirror nearest to a place on the page, stone ones 
   if (!gfx.VP || !stage.board) return -1; const o = gfx.project(0, .3, 0), e = gfx.project(1, .3, 0), size = Math.hypot(e[0] - o[0], e[1] - o[1]); let best = -1, least = size * .74;
   stage.board.cells.forEach((p, i) => { if (!p || (!p.turns && p.type !== 'fixed')) return; const [x, z] = spot(i), q = gfx.project(x, .32, z), d = Math.hypot(q[0] - X, q[1] - Y); if (d < least) { least = d; best = i; } }); return best;
 }
-$('deck').addEventListener('pointerdown', e => { if (e.button || game.paused || game.won || stage.over) return; const i = under(e.clientX, e.clientY); if (i < 0) return; if (stage.board.cells[i].turns) turn(i); else { sound.stuck(i % COLS - 3); say('This mirror is set in stone.'); } });
+$('deck').addEventListener('pointerdown', e => { if (e.button || game.paused || game.won || stage.over) return; const i = under(e.clientX, e.clientY); if (i < 0) return; if (stage.board.cells[i].turns) turn(i); else { sound.stuck(spot(i)[0]); say('This mirror is set in stone.'); } });
 $('deck').addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const i = game.won || stage.over ? -1 : under(e.clientX, e.clientY), can = i >= 0 && stage.board.cells[i].turns; if (can && stage.hover !== i) sound.hover(); stage.hover = can ? i : -1; $('deck').style.cursor = can ? 'pointer' : ''; });
 $('deck').addEventListener('pointerleave', () => { stage.hover = -1; });
 $('board').addEventListener('click', e => { const b = e.target.closest('button'); if (b) turn(+b.dataset.i); });
 $('board').addEventListener('focusin', e => { stage.focus = byKey ? +e.target.dataset.i : -1; }); $('board').addEventListener('focusout', () => { stage.focus = -1; });
 $('board').addEventListener('keydown', e => { // arrow keys step to the nearest mirror that way
   const dir = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }[e.key], from = +e.target.dataset?.i; if (dir == null || Number.isNaN(from)) return; e.preventDefault(); let best = null, least = 1e9;
-  for (const i of stage.board.taps) { const dx = i % COLS - from % COLS, dy = (i / COLS | 0) - (from / COLS | 0), along = dx * DX[dir] + dy * DY[dir], aside = Math.abs(dx * DY[dir]) + Math.abs(dy * DX[dir]); if (along > 0 && along + aside * 2 < least) { least = along + aside * 2; best = i; } }
+  for (const i of stage.board.taps) { const { cols } = stage.board, dx = i % cols - from % cols, dy = (i / cols | 0) - (from / cols | 0), along = dx * DX[dir] + dy * DY[dir], aside = Math.abs(dx * DY[dir]) + Math.abs(dy * DX[dir]); if (along > 0 && along + aside * 2 < least) { least = along + aside * 2; best = i; } }
   if (best != null) $('board').querySelector(`[data-i="${best}"]`).focus();
 });
 const press = (id, run) => $(id).addEventListener('click', () => { sound.click(); run(); });
@@ -2670,7 +2774,7 @@ async function load(kept) {
   } catch (error) { console.error(error); return sorry('Something went wrong while setting up the 3D picture. Reloading the page may help.'); }
   for (let k; !still.matches && (k = (performance.now() - began) / 1500) < 1;) { light(k); await new Promise(r => setTimeout(r, 40)); } // long enough to see the lamps come on
   light(1); sound.ready = true; requestAnimationFrame(ms => { last = ms; frame(ms); });
-  const back = LEVELS.find(l => l.id === kept?.id), go = () => { $('load').classList.add('gone'); setTimeout(() => { $('load').remove(); }, 1500); if (back && kept.leans?.length === CELLS) begin(back, 'story', kept); else toTitle(); };
+  const back = LEVELS.find(l => l.id === kept?.id), go = () => { $('load').classList.add('gone'); setTimeout(() => { $('load').remove(); }, 1500); if (back && kept.leans?.length === parse(back).cells.length) begin(back, 'story', kept); else toTitle(); };
   go(); // straight to the title, over the live sea. Browsers keep the sound off until the first tap or key, wherever it lands (see Input).
 }
 
