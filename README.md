@@ -139,3 +139,8 @@ If a test fails, the site stays as it was.
 
 The embedded lettering is a renamed subset of Londrina Solid and Alegreya Sans,
 under the [SIL Open Font License 1.1](https://openfontlicense.org).
+
+## License
+
+The game is [MIT](LICENSE) licensed.
+Two things in it keep their own terms: the lettering above, and the recordings in `music/`, which are public domain ([music/CREDITS.md](music/CREDITS.md)).
